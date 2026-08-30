@@ -41,6 +41,7 @@ try
     builder.Services.AddCorsPolicy(builder.Configuration);
     builder.Services.AddApiRateLimiting();
     builder.Services.AddApiHealthChecks();
+    builder.Services.AddKeycloakAuthentication(builder.Configuration);
 
     var app = builder.Build();
 
@@ -71,6 +72,7 @@ try
     app.UseCors("Default");
     app.UseRateLimiter();
 
+    app.UseAuthentication();
     app.UseAuthorization();
 
     app.MapControllers();

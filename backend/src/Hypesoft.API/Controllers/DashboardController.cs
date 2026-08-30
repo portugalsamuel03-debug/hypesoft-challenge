@@ -1,6 +1,7 @@
 using Hypesoft.Application.DTOs;
 using Hypesoft.Application.Queries;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Hypesoft.API.Controllers;
@@ -8,6 +9,7 @@ namespace Hypesoft.API.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Produces("application/json")]
+[Authorize]
 public class DashboardController(IMediator mediator) : ControllerBase
 {
     /// <summary>Total de produtos, valor total em estoque, estoque baixo e produtos por categoria.</summary>

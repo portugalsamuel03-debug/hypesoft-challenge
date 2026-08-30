@@ -87,10 +87,18 @@ services:
       MongoDb__ConnectionString: ${MONGO_CONNECTION_STRING}
       MongoDb__DatabaseName: ${MONGO_DATABASE}
       Cors__AllowedOrigins__0: http://localhost:${FRONTEND_PORT}
+      # Authority = endereço interno da rede docker (a API baixa o JWKS de
+      # dentro do container, "keycloak" é o nome do serviço). PublicIssuer =
+      # endereço que aparece no claim "iss" do token, porque quem pediu o
+      # token foi o navegador via localhost. Ver AuthenticationExtensions.cs.
+      Keycloak__Authority: http://keycloak:8080/realms/${KEYCLOAK_REALM}
+      Keycloak__PublicIssuer: http://localhost:${KEYCLOAK_PORT}/realms/${KEYCLOAK_REALM}
     ports:
       - "${API_PORT}:8080"
     depends_on:
       mongo:
+        condition: service_healthy
+      keycloak:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "curl", "-f", "http://127.0.0.1:8080/health/ready"]

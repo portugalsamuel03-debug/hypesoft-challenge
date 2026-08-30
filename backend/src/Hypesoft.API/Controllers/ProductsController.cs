@@ -2,6 +2,7 @@ using Hypesoft.Application.Commands;
 using Hypesoft.Application.DTOs;
 using Hypesoft.Application.Queries;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Hypesoft.API.Controllers;
@@ -9,9 +10,14 @@ namespace Hypesoft.API.Controllers;
 // Controller "burro" de propósito: só recebe HTTP, monta um Command/Query e
 // manda pro MediatR. Nenhuma regra de negócio mora aqui — é a regra de ouro
 // do CQRS que o CLAUDE.md pede ("controller nunca chama repositório direto").
+//
+// Autorização: [Authorize] na classe exige qualquer usuário autenticado
+// (Admin/Manager/User) para leitura. Escrita e exclusão são restritas por
+// ação abaixo — ver Roles.cs para o motivo de cada corte.
 [ApiController]
 [Route("api/[controller]")]
 [Produces("application/json")]
+[Authorize]
 public class ProductsController(IMediator mediator) : ControllerBase
 {
     /// <summary>Lista produtos paginados, com busca por nome e filtro por categoria.</summary>
@@ -47,6 +53,7 @@ public class ProductsController(IMediator mediator) : ControllerBase
     }
 
     [HttpPost]
+    [Authorize(Roles = Roles.ManagerOrAdmin)]
     [ProducesResponseType(typeof(ProductDto), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<ProductDto>> Create(CreateProductRequest request, CancellationToken cancellationToken)
@@ -57,6 +64,7 @@ public class ProductsController(IMediator mediator) : ControllerBase
     }
 
     [HttpPut("{id}")]
+    [Authorize(Roles = Roles.ManagerOrAdmin)]
     [ProducesResponseType(typeof(ProductDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -69,6 +77,7 @@ public class ProductsController(IMediator mediator) : ControllerBase
 
     /// <summary>Atualização manual da quantidade em estoque (fluxo separado do CRUD completo).</summary>
     [HttpPatch("{id}/stock")]
+    [Authorize(Roles = Roles.ManagerOrAdmin)]
     [ProducesResponseType(typeof(ProductDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<ProductDto>> UpdateStock(string id, UpdateStockRequest request, CancellationToken cancellationToken)
@@ -78,6 +87,7 @@ public class ProductsController(IMediator mediator) : ControllerBase
     }
 
     [HttpDelete("{id}")]
+    [Authorize(Roles = Roles.Admin)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Delete(string id, CancellationToken cancellationToken)

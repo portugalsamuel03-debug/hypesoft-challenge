@@ -32,7 +32,7 @@ O escopo foi desenhado para 1–2 semanas e está sendo executado em ~1 dia.
 
 ## 2. Estado atual
 
-**Última atualização:** 30/08/2026, ~17h40 (domingo)
+**Última atualização:** 30/08/2026, ~19h50 (domingo)
 
 ### Concluído
 
@@ -73,6 +73,20 @@ O escopo foi desenhado para 1–2 semanas e está sendo executado em ~1 dia.
       filtro de estoque baixo, dashboard e bloqueio de exclusão de categoria em uso
       (409) validados via curl direto e via Nginx.
 
+- [x] **Bloco 4** — Backend: JWT Bearer validado contra o Keycloak
+      (`AuthenticationExtensions.cs`), roles do realm mapeadas pra `ClaimTypes.Role`,
+      `[Authorize]` em todos os controllers com corte por ação: leitura = qualquer
+      usuário autenticado, criar/editar/estoque = Manager ou Admin, excluir = só Admin
+      (`Roles.cs`). Client `hypesoft-app` virou confidencial (`publicClient: false`,
+      secret via env) — necessário pro NextAuth trocar o code por token no servidor
+      (ver ADR 0003). Frontend: `frontend/` deixou de ser só pastas vazias — Next.js 14
+      (App Router) + TypeScript + Tailwind scaffolded, `next-auth` (Auth.js v5) com
+      provider Keycloak, `middleware.ts` protegendo toda rota exceto `/login`,
+      `app/login/page.tsx` (botão "Entrar com Keycloak") e `app/page.tsx` (placeholder
+      autenticado mostrando usuário + roles + botão Sair). Testado via browser real
+      (não só curl): login completo pelo Keycloak, roles corretas na sessão, logout,
+      e bloqueio de rota sem sessão — todos validados de ponta a ponta.
+
 ### Pendente
 
 | # | Bloco | Status |
@@ -81,13 +95,53 @@ O escopo foi desenhado para 1–2 semanas e está sendo executado em ~1 dia.
 | 1 | **Infra** — docker-compose (Mongo, Mongo Express, Keycloak, Nginx) | ✅ Feito |
 | 2 | Domain + Application (DDD, CQRS, MediatR) | ✅ Feito |
 | 3 | Infrastructure + API (Mongo Driver, Controllers, Swagger, Serilog) | ✅ Feito |
-| 4 | Auth (Keycloak JWT + roles, back e front) | ⬜ Pendente |
-| 5 | Frontend (Next.js 14) | ⬜ Pendente |
+| 4 | Auth (Keycloak JWT + roles, back e front) | ✅ Feito |
+| 5 | Frontend (Next.js 14 — dashboard, CRUD, busca, filtro, paginação) | ⬜ Pendente |
 | 6 | Testes (xUnit + Vitest) | ⬜ Pendente |
 | 7 | Entrega (README, ADRs, Postman, vídeo) | ⬜ Pendente |
 
-**Próximo passo imediato:** aguardando aprovação para o Bloco 4 (Auth: Keycloak JWT no
-back, roles, login/logout e rotas protegidas no front).
+**Próximo passo imediato:** aguardando aprovação para o Bloco 5 (Frontend: dashboard,
+CRUD de produtos, categorias, busca, filtro, paginação e estoque baixo, seguindo o
+padrão visual ShopSense — ver §4.3/§7).
+
+### Notas técnicas do Bloco 4 (para não redescobrir)
+
+- **Client Keycloak virou confidencial** (`publicClient: false`, secret
+  `hypesoft-app-secret` em `infra/keycloak/realm-export.json` e `.env.example` como
+  `KEYCLOAK_CLIENT_SECRET`) — necessário porque o NextAuth troca o `code` por token no
+  servidor do Next.js, que pode guardar segredo com segurança (diferente de uma SPA
+  pura). Testes via Postman/curl com password grant agora também precisam do
+  `client_secret`. Ver ADR 0003.
+- **Backend precisa de DUAS URLs do Keycloak** — `Keycloak:Authority` (interna,
+  `http://keycloak:8080/...`, usada pra baixar o JWKS de dentro do container) e
+  `Keycloak:PublicIssuer` (`http://localhost:8080/...`, o valor real do claim `iss` no
+  token, porque quem pediu o token foi o navegador). Confundir as duas quebra a
+  validação do issuer silenciosamente. Ver `AuthenticationExtensions.cs`.
+- **Keycloak só manda `realm_access.roles` no ACCESS token, não no ID token/userinfo**
+  — isso me pegou no frontend: o callback `jwt` do NextAuth lia `profile.realm_access`
+  (vinha do ID token) e sempre dava `roles: []`. A correção foi decodificar o próprio
+  `account.access_token` (sem validar assinatura — validação de verdade é o backend a
+  cada chamada de API). Ver `frontend/src/auth.ts` (`extractRealmRoles`). Usa `atob`,
+  não `Buffer`, porque `middleware.ts` roda em Edge Runtime.
+- **`auth` como `middleware.ts` não bloqueia nada sozinho** — só anexa a sessão à
+  requisição. É o callback `authorized` em `src/auth.ts` que faz o redirect de verdade
+  pra `/login` quando não há sessão. Fácil de esquecer e achar que "a proteção de rota
+  não funciona" quando na real só falta esse callback.
+- **`signIn("keycloak")` sem `redirectTo` volta pra página de onde foi chamado** (no
+  nosso caso, `/login` de novo) — por isso o botão de login especifica
+  `redirectTo: "/"` explicitamente.
+- **Next.js fixado em 14.2.35** (última patch da major 14, decidida no CLAUDE.md) —
+  `npm audit` acusa vulnerabilidades altas que só têm correção na major 16. Aceito como
+  risco conhecido/documentado: a maioria dos CVEs é de cenários que não usamos (Image
+  Optimizer, Server Actions no Edge, i18n middleware) e trocar de major não estava no
+  escopo autorizado.
+- **Frontend ainda não está dockerizado** — roda via `npm run dev` local por enquanto.
+  Isso é proposital: o Bloco 5 constrói a UI de verdade (dashboard/CRUD) em cima do que
+  já existe aqui e dockeriza tudo de uma vez, em vez de dockerizar uma página
+  placeholder agora e mexer de novo depois.
+- **Health checks e Swagger continuam públicos** (sem `[Authorize]`) de propósito — o
+  healthcheck do docker compose precisa responder sem token, e o Swagger precisa ser
+  acessível pra quem for testar a API pela primeira vez.
 
 ### Notas técnicas do Bloco 3 (para não redescobrir)
 
@@ -416,4 +470,5 @@ Preencher ao fim de cada bloco. Ajuda a próxima ferramenta a saber onde parou e
 | 30/08 ~13h30 | Bloco 0 + 1 | Estrutura de pastas criada, `.gitignore`/`.env.example`/`global.json` adicionados. `docker-compose.yml` com Mongo, Mongo Express, Keycloak (realm/roles/usuários via JSON) e Nginx. Testado `down -v` + `up -d` do zero: 4/4 containers healthy, login OIDC validado via curl. | Nginx só serve status page em `/` (API/front ainda não existem). Próximo: Bloco 2 (Domain + Application), aguardando aprovação. |
 | 30/08 ~14h30 | Bloco 2 | `backend/Hypesoft.sln` criado com `Hypesoft.Domain` e `Hypesoft.Application`. Entities `Product`/`Category` (ricas, setters privados), VO `Money`, interfaces de repositório no Domain. Commands/Queries/Handlers/DTOs/Validators completos (Produtos, Categorias, Dashboard) com MediatR + FluentValidation (com validação assíncrona via repositório) + AutoMapper. `dotnet build Hypesoft.sln` passa sem erro. ADR 0001 registrado (versão do AutoMapper). | Nenhuma implementação de repositório ainda (Infrastructure não existe) — solução builda porque Application só depende de interfaces. Próximo: Bloco 3 (Infrastructure + API: Mongo Driver/EF Core, Controllers, Swagger, Serilog, seed), aguardando aprovação. |
 | 30/08 ~17h40 | Bloco 3 | `Hypesoft.Infrastructure` com MongoDB.Driver puro (ADR 0002 — provider EF Core Mongo descartado por limitação de LINQ), repositórios, índices, seed (4 categorias/13 produtos) e health check real do Mongo. `Hypesoft.API` com Controllers REST, Swagger (+security scheme Bearer), Serilog, middleware de erro global, correlationId, headers de segurança, CORS e rate limiting. `docker-compose.yml` ganhou o serviço `api` (Dockerfile multi-stage) e Nginx faz proxy real pra `/api/` e `/swagger/`. `docker compose down -v` + `up -d` do zero: 5/5 containers healthy, fluxo completo (CRUD, estoque, dashboard, bloqueio de exclusão de categoria em uso) validado via curl direto e via Nginx. | Autenticação ainda não ligada — todos os endpoints estão abertos, mas o Swagger já tem o scheme Bearer pronto. Próximo: Bloco 4 (Auth Keycloak: JWT no back com `[Authorize]` por role, login/logout e rotas protegidas no front), aguardando aprovação. |
+| 30/08 ~19h50 | Bloco 4 | Backend: JWT do Keycloak validado (`AuthenticationExtensions.cs`), roles mapeadas pra `ClaimTypes.Role`, `[Authorize]` por role em todos os controllers (leitura=qualquer role, escrita=Manager/Admin, exclusão=Admin). Client Keycloak virou confidencial (ADR 0003). Frontend: Next.js 14 + TypeScript + Tailwind scaffolded em `frontend/`, NextAuth (Auth.js v5) com provider Keycloak, `middleware.ts` protegendo rotas, páginas de login/logout. Dois bugs não-óbvios resolvidos e documentados (roles vindo só do access token, não do profile; `authorized` callback exigido pro middleware bloquear de verdade). Testado via browser real: login completo, roles corretas, logout, bloqueio de rota sem sessão. `docker compose down -v` + `up -d` do zero: 5/5 containers healthy, 401 sem token / 200 com token confirmados. | Frontend ainda roda via `npm run dev` local, não dockerizado (proposital — Bloco 5 constrói a UI de verdade e dockeriza tudo junto). Próximo: Bloco 5 (Frontend: dashboard, CRUD, busca, filtro, paginação, estoque baixo, visual ShopSense), aguardando aprovação. |
 | | | | |
