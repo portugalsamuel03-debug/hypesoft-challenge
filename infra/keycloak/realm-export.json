@@ -1,0 +1,77 @@
+{
+  "realm": "hypesoft",
+  "enabled": true,
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "accessTokenLifespan": 900,
+  "roles": {
+    "realm": [
+      { "name": "Admin", "description": "Acesso total: CRUD de produtos, categorias e estoque" },
+      { "name": "Manager", "description": "Gerencia produtos, categorias e estoque" },
+      { "name": "User", "description": "Acesso de leitura ao dashboard e catalogo" }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "hypesoft-app",
+      "name": "Hypesoft Frontend",
+      "enabled": true,
+      "publicClient": true,
+      "protocol": "openid-connect",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "implicitFlowEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": [
+        "http://localhost:3000/*"
+      ],
+      "webOrigins": [
+        "http://localhost:3000",
+        "+"
+      ],
+      "attributes": {
+        "post.logout.redirect.uris": "http://localhost:3000/*"
+      }
+    }
+  ],
+  "users": [
+    {
+      "username": "admin@hypesoft.com",
+      "email": "admin@hypesoft.com",
+      "firstName": "Admin",
+      "lastName": "Hypesoft",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        { "type": "password", "value": "Admin@123", "temporary": false }
+      ],
+      "realmRoles": ["Admin"]
+    },
+    {
+      "username": "manager@hypesoft.com",
+      "email": "manager@hypesoft.com",
+      "firstName": "Manager",
+      "lastName": "Hypesoft",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        { "type": "password", "value": "Manager@123", "temporary": false }
+      ],
+      "realmRoles": ["Manager"]
+    },
+    {
+      "username": "user@hypesoft.com",
+      "email": "user@hypesoft.com",
+      "firstName": "User",
+      "lastName": "Hypesoft",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        { "type": "password", "value": "User@123", "temporary": false }
+      ],
+      "realmRoles": ["User"]
+    }
+  ]
+}

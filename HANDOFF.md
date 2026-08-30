@@ -32,7 +32,7 @@ O escopo foi desenhado para 1–2 semanas e está sendo executado em ~1 dia.
 
 ## 2. Estado atual
 
-**Última atualização:** 30/08/2026, ~04h (madrugada de domingo)
+**Última atualização:** 30/08/2026, ~13h30 (domingo)
 
 ### Concluído
 
@@ -40,13 +40,20 @@ O escopo foi desenhado para 1–2 semanas e está sendo executado em ~1 dia.
 - [x] Repositório git inicializado em `C:\Users\portu\Documents\hypesoft-challenge`
 - [x] `CLAUDE.md` criado na raiz (contexto e plano de execução)
 - [x] `HANDOFF.md` criado (este arquivo)
+- [x] **Bloco 0** — `.gitignore`, `.env.example`, `global.json` (SDK 9), estrutura de
+      pastas completa de `backend/src/*` e `frontend/src/*` (com `.gitkeep`, ainda vazias)
+- [x] **Bloco 1** — `docker-compose.yml` com Mongo, Mongo Express, Keycloak e Nginx.
+      Realm `hypesoft` importado automaticamente via JSON com client `hypesoft-app`,
+      roles `Admin`/`Manager`/`User` e 3 usuários de teste. Testado com `docker compose
+      down -v` + `up -d` do zero: os 4 containers sobem `healthy` e o login OIDC foi
+      validado via `curl` (token emitido com a role correta no claim `realm_access`).
 
-### Pendente — nada de código foi escrito ainda
+### Pendente
 
 | # | Bloco | Status |
 |---|-------|--------|
-| 0 | Setup do repo (`.gitignore`, `.env.example`, estrutura de pastas, `global.json`) | ⬜ Pendente |
-| 1 | **Infra** — docker-compose (Mongo, Mongo Express, Keycloak, Nginx) | ⬜ Pendente |
+| 0 | Setup do repo (`.gitignore`, `.env.example`, estrutura de pastas, `global.json`) | ✅ Feito |
+| 1 | **Infra** — docker-compose (Mongo, Mongo Express, Keycloak, Nginx) | ✅ Feito |
 | 2 | Domain + Application (DDD, CQRS, MediatR) | ⬜ Pendente |
 | 3 | Infrastructure + API (EF Core/Mongo, Controllers, Swagger, Serilog) | ⬜ Pendente |
 | 4 | Auth (Keycloak JWT + roles, back e front) | ⬜ Pendente |
@@ -54,7 +61,24 @@ O escopo foi desenhado para 1–2 semanas e está sendo executado em ~1 dia.
 | 6 | Testes (xUnit + Vitest) | ⬜ Pendente |
 | 7 | Entrega (README, ADRs, Postman, vídeo) | ⬜ Pendente |
 
-**Próximo passo imediato:** Bloco 0 + Bloco 1.
+**Próximo passo imediato:** aguardando aprovação para o Bloco 2 (Domain + Application).
+
+### Notas técnicas do Bloco 1 (para não redescobrir)
+
+- **Nginx healthcheck com `wget localhost` falha dentro do container**: a imagem
+  `nginx:alpine` só escuta em IPv4 (`listen 80;`, sem `listen [::]:80;`) porque o
+  `nginx.conf` customizado não inclui o `conf.d/default.conf` que habilitaria IPv6.
+  `wget http://localhost` resolve para `::1` primeiro e dá "connection refused".
+  Solução: usar `http://127.0.0.1` explicitamente no healthcheck.
+- **Mongo Express healthcheck** — o BusyBox `wget` da imagem não suporta
+  `--user`/`--password`; é preciso montar o header `Authorization: Basic` manualmente
+  com `base64` (disponível na imagem) via `CMD-SHELL`.
+- **Keycloak healthcheck** — a imagem oficial não tem `curl`/`wget`; o healthcheck usa
+  `/dev/tcp` do bash para checar `/health/ready` na porta de management (9000), habilitada
+  com `--health-enabled=true`.
+- **Nginx ainda não faz proxy para API/Frontend** (não existem até o Bloco 3/5). `/`
+  responde com uma página de status simples; `/keycloak/` já faz proxy real. Trocar os
+  `return 200` por `proxy_pass` quando os serviços existirem.
 
 ---
 
@@ -308,5 +332,5 @@ Preencher ao fim de cada bloco. Ajuda a próxima ferramenta a saber onde parou e
 | Data/hora | Bloco | O que foi feito | Pendências / observações |
 |---|---|---|---|
 | 30/08 ~04h | Ambiente | .NET 9, Node, Git, Docker + WSL2 instalados e verificados. Repo criado, CLAUDE.md e HANDOFF.md na raiz. | Nenhum código escrito ainda. Começar pelo Bloco 0 + 1. |
-| | | | |
+| 30/08 ~13h30 | Bloco 0 + 1 | Estrutura de pastas criada, `.gitignore`/`.env.example`/`global.json` adicionados. `docker-compose.yml` com Mongo, Mongo Express, Keycloak (realm/roles/usuários via JSON) e Nginx. Testado `down -v` + `up -d` do zero: 4/4 containers healthy, login OIDC validado via curl. | Nginx só serve status page em `/` (API/front ainda não existem). Próximo: Bloco 2 (Domain + Application), aguardando aprovação. |
 | | | | |
