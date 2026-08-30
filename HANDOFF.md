@@ -1,0 +1,312 @@
+# HANDOFF — Desafio Técnico Hypesoft
+
+> **Para o assistente de IA que está lendo isto:** este documento é autossuficiente.
+> Ele contém tudo que você precisa para continuar o projeto sem histórico de conversa
+> anterior. Leia por completo antes de escrever qualquer código.
+>
+> **Para o desenvolvedor:** atualize a seção §2 (Estado atual) ao fim de cada bloco.
+> É o que mantém este documento útil.
+
+---
+
+## 1. Contexto
+
+Desafio técnico de processo seletivo da **Hypesoft**. Origem:
+https://github.com/hypesoftlabs/desafio-1
+
+**Entrega: segunda-feira, 31/08/2026.**
+O escopo foi desenhado para 1–2 semanas e está sendo executado em ~1 dia.
+
+**Desenvolvedor:** Samuel — desenvolvedor **frontend** (React, TypeScript, Next.js).
+**Nunca escreveu C#.** Consequências práticas:
+
+- No backend, explique brevemente o porquê de cada padrão ao criar arquivos novos
+  (1–2 linhas de comentário no topo, não um tratado). Ele precisa conseguir defender
+  cada decisão no vídeo de apresentação.
+- No frontend, seja direto — é o território dele, e ele escreve mais rápido do que descreve.
+
+**Regra de ouro do projeto:**
+> Um `docker compose up -d` que sobe tudo de primeira vale mais que qualquer feature extra.
+
+---
+
+## 2. Estado atual
+
+**Última atualização:** 30/08/2026, ~04h (madrugada de domingo)
+
+### Concluído
+
+- [x] Ambiente de desenvolvimento instalado e verificado (ver §3)
+- [x] Repositório git inicializado em `C:\Users\portu\Documents\hypesoft-challenge`
+- [x] `CLAUDE.md` criado na raiz (contexto e plano de execução)
+- [x] `HANDOFF.md` criado (este arquivo)
+
+### Pendente — nada de código foi escrito ainda
+
+| # | Bloco | Status |
+|---|-------|--------|
+| 0 | Setup do repo (`.gitignore`, `.env.example`, estrutura de pastas, `global.json`) | ⬜ Pendente |
+| 1 | **Infra** — docker-compose (Mongo, Mongo Express, Keycloak, Nginx) | ⬜ Pendente |
+| 2 | Domain + Application (DDD, CQRS, MediatR) | ⬜ Pendente |
+| 3 | Infrastructure + API (EF Core/Mongo, Controllers, Swagger, Serilog) | ⬜ Pendente |
+| 4 | Auth (Keycloak JWT + roles, back e front) | ⬜ Pendente |
+| 5 | Frontend (Next.js 14) | ⬜ Pendente |
+| 6 | Testes (xUnit + Vitest) | ⬜ Pendente |
+| 7 | Entrega (README, ADRs, Postman, vídeo) | ⬜ Pendente |
+
+**Próximo passo imediato:** Bloco 0 + Bloco 1.
+
+---
+
+## 3. Ambiente (verificado e funcionando)
+
+Máquina Windows. Todos os pré-requisitos confirmados na madrugada de 30/08:
+
+| Ferramenta | Versão |
+|---|---|
+| .NET SDK | 9.0.317 (o 8.0.423 também está instalado; usar o 9) |
+| Node.js | 24.13.1 |
+| Git | 2.55.0 |
+| Docker | 29.7.2, engine WSL2 rodando |
+| WSL | Versão padrão 2 |
+
+Notas de ambiente já resolvidas (não repetir o diagnóstico):
+
+- Virtualização estava desligada na BIOS (ASUS H110M-C/BR) e foi habilitada. Docker
+  funciona — `docker run --rm hello-world` executou com sucesso.
+- Docker Desktop precisa estar **aberto e com o engine verde** antes de qualquer
+  `docker compose`. Se der erro 500 no `_ping`, o engine não subiu — não é problema
+  de configuração do compose.
+
+**Crie um `global.json` no Bloco 0** fixando o SDK 9, para o .NET 8 não ser escolhido
+por engano.
+
+---
+
+## 4. Requisitos do desafio
+
+### 4.1 Funcionalidades obrigatórias
+
+**Gestão de Produtos** — CRUD completo. Campos: nome, descrição, preço, categoria,
+quantidade em estoque. Validação de campos obrigatórios. Busca simples por nome.
+
+**Categorias** — criar e gerenciar (lista simples). Produto associado a uma categoria.
+Filtrar produtos por categoria.
+
+**Controle de Estoque** — controlar quantidade por produto. Atualização manual.
+Exibir produtos com estoque baixo (**menor que 10 unidades**).
+
+**Dashboard** — total de produtos cadastrados; valor total do estoque (Σ preço × quantidade);
+lista de produtos com estoque baixo; gráfico básico de produtos por categoria.
+
+**Autenticação** — integração com Keycloak (OAuth2 / OpenID Connect). Login via Keycloak,
+proteção de rotas no frontend, autorização baseada em roles, logout integrado.
+
+### 4.2 Requisitos não-funcionais
+
+- **Performance** — resposta da API < 500ms em consultas simples; paginação eficiente;
+  cache para consultas frequentes; queries otimizadas (indexar ao menos `name`,
+  `categoryId`, `stockQuantity`)
+- **Escalabilidade** — separação clara entre camadas; código limpo e bem estruturado
+- **Segurança** — rate limiting; validação e sanitização de entradas; headers de segurança;
+  CORS configurado; tratamento seguro de dados sensíveis
+- **Disponibilidade** — health checks; tratamento adequado de erros; mensagens claras;
+  logs estruturados
+- **Usabilidade** — interface responsiva (desktop e mobile); validação em tempo real;
+  feedback visual
+
+### 4.3 Referência visual
+
+Padrão **ShopSense Dashboard** (Dribbble). Dashboard admin moderno: sidebar escura, cards
+de métrica no topo, tabela densa, bastante espaço em branco, cantos arredondados.
+Não precisa ser pixel-perfect — precisa parecer profissional e ser responsivo.
+
+### 4.4 Critérios de avaliação
+
+- **Técnico (60%)** — arquitetura (Clean Architecture, DDD, CQRS corretos), qualidade de
+  código (SOLID, Clean Code), testes, performance, segurança
+- **Funcional (25%)** — completude, UX/UI, validações, regras de negócio
+- **Profissional (15%)** — documentação, Git Flow, Docker, extras
+
+### 4.5 Entregáveis
+
+- Repositório GitHub **público**
+- README detalhado
+- `docker-compose.yml` funcional
+- Banco populado com dados de exemplo
+- API documentada com Swagger
+- Testes automatizados
+- **Vídeo de 5 a 10 minutos** demonstrando a aplicação e explicando as decisões técnicas
+
+---
+
+## 5. Stack (definida pelo desafio — não substituir)
+
+### Backend
+
+.NET 9 / C# · Clean Architecture + DDD · CQRS + MediatR · Entity Framework Core com
+provider MongoDB (`MongoDB.EntityFrameworkCore`) · FluentValidation · AutoMapper ·
+Serilog · xUnit + FluentAssertions
+
+### Frontend
+
+**Next.js 14 (App Router)** + TypeScript · TailwindCSS + shadcn/ui · TanStack Query ·
+React Hook Form + Zod · Recharts · Vitest + React Testing Library
+
+### Infraestrutura
+
+MongoDB · Keycloak · Docker + Docker Compose · Nginx (reverse proxy)
+
+---
+
+## 6. Estrutura de pastas (o avaliador vai conferir — siga literalmente)
+
+```
+backend/src/
+├── Hypesoft.Domain/          # Entities, ValueObjects, DomainEvents, Repositories (interfaces), Services
+├── Hypesoft.Application/     # Commands, Queries, Handlers, DTOs, Validators, Interfaces
+├── Hypesoft.Infrastructure/  # Data, Repositories (impl), Services, Configurations
+└── Hypesoft.API/             # Controllers, Middlewares, Filters, Extensions
+
+frontend/src/
+├── components/{ui,forms,charts,layout}/
+├── pages/          # ou app/ no App Router — manter a intenção da divisão
+├── hooks/
+├── services/
+├── stores/
+├── types/
+├── utils/
+└── lib/
+```
+
+---
+
+## 7. Decisões já tomadas (e por quê)
+
+| Decisão | Justificativa |
+|---|---|
+| **Next.js 14 App Router** em vez de Vite | O desafio permite os dois; Next pontua no diferencial de SSR e é o stack que o desenvolvedor domina |
+| **Execução em blocos sequenciais com aprovação** | Evita acumular erro em camada errada; cada bloco termina com commit e algo rodando |
+| **Infra (Bloco 1) antes de qualquer código** | Se o Compose não sobe, nenhum outro trabalho importa |
+| **Keycloak com realm importado via JSON** | Configurar na UI custa ~1h e não é reproduzível para o avaliador |
+| **Extras cortados** | Prazo de 1 dia; entregar o obrigatório redondo pontua mais que extras pela metade |
+| **Frontend escrito majoritariamente à mão pelo desenvolvedor** | Ele é dev frontend; economiza orçamento de IA para o backend em C#, onde ele não tem experiência |
+
+---
+
+## 8. Escopo
+
+### Dentro (obrigatório)
+
+As 5 funcionalidades de §4.1, a arquitetura em camadas de §6, CQRS de verdade
+(controller **nunca** chama repositório direto — sempre via MediatR), Compose funcional,
+Swagger, seed de dados, testes, README, vídeo.
+
+### Dentro por serem baratos
+
+Roles Admin/Manager/User no Keycloak · Docker multi-stage build · rate limiting ·
+security headers · 3 ADRs curtos (10–15 linhas cada).
+
+### Fora — não implementar
+
+GraphQL · SignalR/WebSockets · PWA · i18n · exportação PDF · Redis · testes E2E ·
+cobertura de 85%.
+
+> Justificar a ausência desses itens no README, com uma frase de raciocínio técnico,
+> vale mais do que uma implementação apressada. Exemplo: *"REST já atende o caso de uso;
+> GraphQL adicionaria complexidade sem ganho neste escopo."*
+
+---
+
+## 9. Riscos conhecidos
+
+**EF Core + MongoDB provider** — `MongoDB.EntityFrameworkCore` tem limitações reais de
+tradução de LINQ (agregações, alguns `GroupBy`, projeções complexas). Se travar: manter as
+interfaces de repositório no Domain e implementar com `MongoDB.Driver` puro na
+Infrastructure. A arquitetura não muda, só a implementação. **Registrar em ADR.**
+Não gastar mais de 30 minutos brigando com o provider.
+
+**Keycloak** — deve subir com realm, client, roles e usuários de teste pré-configurados
+via import de JSON no boot.
+
+**Docker Desktop** — precisa estar aberto e verde antes de qualquer `docker compose`.
+
+---
+
+## 10. Convenções
+
+**Commits** — Conventional Commits desde o primeiro arquivo. Git Flow vale 15% da nota.
+Commitar por bloco, nunca um commit gigante no final.
+
+```
+feat(products): add create product command handler
+fix(api): resolve pagination offset in products endpoint
+chore(docker): add keycloak realm import
+docs(adr): record decision on mongodb driver fallback
+test(domain): cover low stock threshold rule
+```
+
+Tipos: `feat` `fix` `docs` `style` `refactor` `test` `chore` `perf` `build`
+
+**Branches** — `main` estável; trabalho em `feat/<bloco>`, merge ao fim de cada bloco.
+
+**Código** — SOLID. Sem lógica de negócio em controller. Sem acesso a dados na Application.
+Domain sem dependência de framework. Nomes em inglês no código; ADRs e README em português.
+
+---
+
+## 11. Definição de pronto
+
+A entrega está completa quando estes seis itens estiverem fechados:
+
+1. `git clone` + `docker compose up -d` numa pasta limpa sobe tudo
+2. Todas as funcionalidades obrigatórias funcionam pela UI
+3. Swagger acessível e documentado
+4. Testes passando
+5. README completo (incluindo o que ficou de fora e por quê)
+6. Vídeo de 5–10 minutos gravado
+
+### URLs padrão (o desafio especifica — manter)
+
+| Serviço | URL |
+|---|---|
+| Frontend | http://localhost:3000 |
+| API | http://localhost:5000 |
+| Swagger | http://localhost:5000/swagger |
+| Mongo Express | http://localhost:8081 |
+| Keycloak | http://localhost:8080 |
+
+---
+
+## 12. Como retomar (prompt para o novo assistente)
+
+Se você está assumindo este projeto agora, o desenvolvedor deve te enviar:
+
+> Leia o HANDOFF.md por completo. Ele contém todo o contexto do projeto, o estado atual
+> e o que falta. Confirme para mim, em 3 linhas, qual é o próximo bloco e o que ele
+> entrega. Depois execute **apenas esse bloco** e pare para minha aprovação antes de
+> avançar para o próximo.
+
+**Regras de trabalho:**
+
+- Um bloco por vez. Não avance sem aprovação explícita.
+- Ao terminar um bloco: commit em Conventional Commits + atualizar a tabela da §2.
+- Se algo do stack exigido não funcionar, implemente o plano B e registre um ADR.
+  Documentar uma decisão bem justificada pontua; travar não.
+- O desenvolvedor não conhece C#. No backend, comente o porquê dos padrões.
+
+**Se estiver usando o Codex ou outra ferramenta:** copie este arquivo também como
+`AGENTS.md` na raiz do repositório — é o nome de arquivo de contexto que essas
+ferramentas carregam automaticamente.
+
+---
+
+## 13. Log de progresso
+
+Preencher ao fim de cada bloco. Ajuda a próxima ferramenta a saber onde parou e por quê.
+
+| Data/hora | Bloco | O que foi feito | Pendências / observações |
+|---|---|---|---|
+| 30/08 ~04h | Ambiente | .NET 9, Node, Git, Docker + WSL2 instalados e verificados. Repo criado, CLAUDE.md e HANDOFF.md na raiz. | Nenhum código escrito ainda. Começar pelo Bloco 0 + 1. |
+| | | | |
+| | | | |
