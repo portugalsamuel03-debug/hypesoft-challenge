@@ -32,7 +32,7 @@ O escopo foi desenhado para 1–2 semanas e está sendo executado em ~1 dia.
 
 ## 2. Estado atual
 
-**Última atualização:** 30/08/2026, ~13h30 (domingo)
+**Última atualização:** 30/08/2026, ~14h30 (domingo)
 
 ### Concluído
 
@@ -48,20 +48,58 @@ O escopo foi desenhado para 1–2 semanas e está sendo executado em ~1 dia.
       down -v` + `up -d` do zero: os 4 containers sobem `healthy` e o login OIDC foi
       validado via `curl` (token emitido com a role correta no claim `realm_access`).
 
+- [x] **Bloco 2** — Solução .NET 9 criada (`backend/Hypesoft.sln`) com os projetos
+      `Hypesoft.Domain` e `Hypesoft.Application`. Entidades ricas `Product` e `Category`
+      (setters privados, regras no próprio Domain: `IsLowStock()` com threshold 10,
+      `Money` como Value Object para preço não-negativo). Interfaces de repositório
+      (`IProductRepository`, `ICategoryRepository`) no Domain. Application com Commands/
+      Queries/Handlers/DTOs/Validators completos para Produtos, Categorias e Dashboard,
+      usando MediatR (CQRS de verdade — Handler nunca chamado direto, só via `IRequest`),
+      FluentValidation (inclui validação assíncrona: categoria existe? nome de categoria
+      duplicado?) e AutoMapper (perfil único `MappingProfile`). Solução builda sem erros
+      (`dotnet build Hypesoft.sln`).
+
 ### Pendente
 
 | # | Bloco | Status |
 |---|-------|--------|
 | 0 | Setup do repo (`.gitignore`, `.env.example`, estrutura de pastas, `global.json`) | ✅ Feito |
 | 1 | **Infra** — docker-compose (Mongo, Mongo Express, Keycloak, Nginx) | ✅ Feito |
-| 2 | Domain + Application (DDD, CQRS, MediatR) | ⬜ Pendente |
+| 2 | Domain + Application (DDD, CQRS, MediatR) | ✅ Feito |
 | 3 | Infrastructure + API (EF Core/Mongo, Controllers, Swagger, Serilog) | ⬜ Pendente |
 | 4 | Auth (Keycloak JWT + roles, back e front) | ⬜ Pendente |
 | 5 | Frontend (Next.js 14) | ⬜ Pendente |
 | 6 | Testes (xUnit + Vitest) | ⬜ Pendente |
 | 7 | Entrega (README, ADRs, Postman, vídeo) | ⬜ Pendente |
 
-**Próximo passo imediato:** aguardando aprovação para o Bloco 2 (Domain + Application).
+**Próximo passo imediato:** aguardando aprovação para o Bloco 3 (Infrastructure + API).
+
+### Notas técnicas do Bloco 2 (para não redescobrir)
+
+- **AutoMapper fixado em 13.0.1** (não a versão mais recente) — tem um advisory de
+  segurança (DoS via recursão em grafo circular), mas a correção só existe em versões
+  pagas (v15+, AutoMapper virou produto comercial). Nossos DTOs são planos, sem
+  referência circular, então o risco não se aplica. Decisão registrada em
+  [`docs/adr/0001-automapper-version-pin.md`](docs/adr/0001-automapper-version-pin.md).
+- **MediatR 12.4.1** (não a 14.x) pela mesma razão de licenciamento comercial — mantido
+  na última major gratuita.
+- **Nome da categoria no `ProductDto`** é resolvido em memória (dicionário
+  `Dictionary<categoryId, categoryName>` a partir de `ICategoryRepository.GetAllAsync`),
+  não via join no banco — Mongo não tem join nativo e o provider EF Core Mongo tem
+  tradução de LINQ limitada para isso (risco já registrado na §9). Ver
+  `GetProductsQueryHandler.MapWithCategoryNameAsync` em
+  `backend/src/Hypesoft.Application/Handlers/ProductHandlers.cs`.
+- **Exclusão de categoria com produtos associados é bloqueada** na Application
+  (`DeleteCategoryCommandHandler`), não no banco — Mongo não tem foreign key/constraint,
+  então essa integridade referencial precisa ser checada manualmente.
+- **Ainda não existe Infrastructure nem API** — os repositórios (`IProductRepository`,
+  `ICategoryRepository`) são só interfaces por enquanto; a solução builda porque
+  Application/Domain não dependem de implementação nenhuma ainda. Isso é esperado até o
+  Bloco 3.
+- Pastas `Hypesoft.Domain/DomainEvents`, `Hypesoft.Domain/Services` e
+  `Hypesoft.Application/Interfaces` continuam vazias (só `.gitkeep`) — não havia
+  necessidade funcional real para Domain Events ou serviços de domínio neste escopo;
+  não forcei abstração especulativa.
 
 ### Notas técnicas do Bloco 1 (para não redescobrir)
 
@@ -333,4 +371,5 @@ Preencher ao fim de cada bloco. Ajuda a próxima ferramenta a saber onde parou e
 |---|---|---|---|
 | 30/08 ~04h | Ambiente | .NET 9, Node, Git, Docker + WSL2 instalados e verificados. Repo criado, CLAUDE.md e HANDOFF.md na raiz. | Nenhum código escrito ainda. Começar pelo Bloco 0 + 1. |
 | 30/08 ~13h30 | Bloco 0 + 1 | Estrutura de pastas criada, `.gitignore`/`.env.example`/`global.json` adicionados. `docker-compose.yml` com Mongo, Mongo Express, Keycloak (realm/roles/usuários via JSON) e Nginx. Testado `down -v` + `up -d` do zero: 4/4 containers healthy, login OIDC validado via curl. | Nginx só serve status page em `/` (API/front ainda não existem). Próximo: Bloco 2 (Domain + Application), aguardando aprovação. |
+| 30/08 ~14h30 | Bloco 2 | `backend/Hypesoft.sln` criado com `Hypesoft.Domain` e `Hypesoft.Application`. Entities `Product`/`Category` (ricas, setters privados), VO `Money`, interfaces de repositório no Domain. Commands/Queries/Handlers/DTOs/Validators completos (Produtos, Categorias, Dashboard) com MediatR + FluentValidation (com validação assíncrona via repositório) + AutoMapper. `dotnet build Hypesoft.sln` passa sem erro. ADR 0001 registrado (versão do AutoMapper). | Nenhuma implementação de repositório ainda (Infrastructure não existe) — solução builda porque Application só depende de interfaces. Próximo: Bloco 3 (Infrastructure + API: Mongo Driver/EF Core, Controllers, Swagger, Serilog, seed), aguardando aprovação. |
 | | | | |
