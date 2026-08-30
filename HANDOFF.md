@@ -32,7 +32,7 @@ O escopo foi desenhado para 1–2 semanas e está sendo executado em ~1 dia.
 
 ## 2. Estado atual
 
-**Última atualização:** 30/08/2026, ~19h50 (domingo)
+**Última atualização:** 30/08/2026, ~23h50 (domingo)
 
 ### Concluído
 
@@ -87,6 +87,23 @@ O escopo foi desenhado para 1–2 semanas e está sendo executado em ~1 dia.
       (não só curl): login completo pelo Keycloak, roles corretas na sessão, logout,
       e bloqueio de rota sem sessão — todos validados de ponta a ponta.
 
+- [x] **Bloco 5** — Frontend completo: dashboard (cards de métrica, gráfico de
+      produtos por categoria via Recharts, lista de estoque baixo), CRUD de produtos e
+      categorias (dialogs com React Hook Form + Zod), busca por nome (debounced),
+      filtro por categoria, paginação, atualização de estoque num fluxo separado (clique
+      no badge). UI com componentes estilo shadcn/ui (Button/Input/Dialog/Select/Table/
+      Card/Badge — código próprio, sem depender do CLI) sobre TailwindCSS com tokens
+      HSL, sidebar escura fixa (padrão ShopSense). TanStack Query cuida de cache e
+      invalidação (criar/editar/excluir invalida produtos+dashboard juntos). Botões de
+      criar/editar exigem Manager/Admin, excluir exige Admin — replicando no front a
+      mesma matriz de permissões do backend (só UX; quem garante de verdade é o
+      `[Authorize]` da API). Frontend dockerizado (multi-stage, Next.js `output:
+      standalone`) e adicionado ao `docker-compose.yml`. Testado via browser real com
+      3 roles diferentes: CRUD completo, estoque baixo, bloqueio de exclusão de
+      categoria em uso (409 chegando até a UI), e a visibilidade de botões variando
+      corretamente por role. `docker compose down -v` + `up -d` do zero: 6/6 containers
+      healthy, login completo pelo Keycloak funcionando 100% dockerizado.
+
 ### Pendente
 
 | # | Bloco | Status |
@@ -96,13 +113,47 @@ O escopo foi desenhado para 1–2 semanas e está sendo executado em ~1 dia.
 | 2 | Domain + Application (DDD, CQRS, MediatR) | ✅ Feito |
 | 3 | Infrastructure + API (Mongo Driver, Controllers, Swagger, Serilog) | ✅ Feito |
 | 4 | Auth (Keycloak JWT + roles, back e front) | ✅ Feito |
-| 5 | Frontend (Next.js 14 — dashboard, CRUD, busca, filtro, paginação) | ⬜ Pendente |
+| 5 | Frontend (Next.js 14 — dashboard, CRUD, busca, filtro, paginação) | ✅ Feito |
 | 6 | Testes (xUnit + Vitest) | ⬜ Pendente |
 | 7 | Entrega (README, ADRs, Postman, vídeo) | ⬜ Pendente |
 
-**Próximo passo imediato:** aguardando aprovação para o Bloco 5 (Frontend: dashboard,
-CRUD de produtos, categorias, busca, filtro, paginação e estoque baixo, seguindo o
-padrão visual ShopSense — ver §4.3/§7).
+**Próximo passo imediato:** aguardando aprovação para o Bloco 6 (Testes: xUnit no
+Domain/Application/Handlers, testes de integração nos endpoints principais, Vitest em
+componentes-chave do front).
+
+### Notas técnicas do Bloco 5 (para não redescobrir)
+
+- **O obstáculo real deste bloco foi autenticação, não a UI** — dockerizar o frontend
+  quebrou o login que já funcionava (Bloco 4 testou só via `npm run dev` local). Causa:
+  uma vez dentro da rede docker, o SERVIDOR do Next.js só alcança o Keycloak via
+  `keycloak:8080`, mas o Auth.js v5 (`oauth4webapi`) descobre os endpoints OIDC
+  buscando `{issuer}/.well-known/openid-configuration` usando `issuer` tanto como
+  identidade (validada contra o "iss" do token) quanto como URL de busca — sem jeito de
+  separar os dois com o preset pronto. **Solução registrada na ADR 0004**: Keycloak
+  ganhou `KC_HOSTNAME` fixo + `KC_HOSTNAME_BACKCHANNEL_DYNAMIC=true` (issuer/autorização
+  sempre públicos, token/userinfo/jwks refletem dinamicamente quem perguntou), e o
+  provider do Keycloak em `frontend/src/auth.ts` foi montado na mão (`type: "oauth"`,
+  endpoints explícitos), pulando o discovery automático inteiro. Se mexer em
+  `auth.ts` ou no `KC_HOSTNAME`, ler a ADR 0004 antes — não é óbvio por que está assim.
+- **Componentes "shadcn/ui" em `frontend/src/components/ui/` são código próprio**, não
+  gerados pelo CLI `npx shadcn` (evitado por tempo) — seguem o mesmo padrão (Radix UI +
+  `class-variance-authority` + `cn()` helper), então dá pra rodar o CLI depois pra
+  adicionar mais componentes sem conflito de convenção.
+- **`window.confirm`/`alert` nativos** para confirmação de exclusão e erros — funcionam
+  bem para o usuário real num navegador de verdade; só não são visíveis/automatizáveis
+  em testes headless (não bloqueou a validação, só exigiu confirmar via
+  `read_network_requests` que a chamada DELETE/resposta 409 realmente aconteceu).
+- **`next.config.mjs` usa `output: "standalone"`** — necessário para o Dockerfile
+  multi-stage não precisar copiar `node_modules` inteiro. Se adicionar alguma
+  dependência nativa (ex.: `sharp`), pode ser necessário ajustar o Dockerfile.
+- **`ENV HOSTNAME=0.0.0.0` no Dockerfile do frontend** — sem isso, o `server.js` do
+  output standalone escuta só no IP interno do container (ex.: `172.18.0.x`), e nem o
+  `HEALTHCHECK` (`127.0.0.1`) nem nada mais alcança a aplicação.
+- **Nginx não faz proxy do frontend** (só de `/api/` e `/swagger/`) — o client OAuth do
+  Keycloak só aceita `http://localhost:3000/*` como `redirect_uri`, e o NextAuth
+  (`trustHost: true`) monta a URL de callback a partir do Host da requisição recebida.
+  Proxiar por trás do Nginx (porta 80) mudaria esse Host e quebraria o login. Frontend é
+  acessado direto em `http://localhost:3000`, como a §14 do CLAUDE.md já especifica.
 
 ### Notas técnicas do Bloco 4 (para não redescobrir)
 
@@ -471,4 +522,5 @@ Preencher ao fim de cada bloco. Ajuda a próxima ferramenta a saber onde parou e
 | 30/08 ~14h30 | Bloco 2 | `backend/Hypesoft.sln` criado com `Hypesoft.Domain` e `Hypesoft.Application`. Entities `Product`/`Category` (ricas, setters privados), VO `Money`, interfaces de repositório no Domain. Commands/Queries/Handlers/DTOs/Validators completos (Produtos, Categorias, Dashboard) com MediatR + FluentValidation (com validação assíncrona via repositório) + AutoMapper. `dotnet build Hypesoft.sln` passa sem erro. ADR 0001 registrado (versão do AutoMapper). | Nenhuma implementação de repositório ainda (Infrastructure não existe) — solução builda porque Application só depende de interfaces. Próximo: Bloco 3 (Infrastructure + API: Mongo Driver/EF Core, Controllers, Swagger, Serilog, seed), aguardando aprovação. |
 | 30/08 ~17h40 | Bloco 3 | `Hypesoft.Infrastructure` com MongoDB.Driver puro (ADR 0002 — provider EF Core Mongo descartado por limitação de LINQ), repositórios, índices, seed (4 categorias/13 produtos) e health check real do Mongo. `Hypesoft.API` com Controllers REST, Swagger (+security scheme Bearer), Serilog, middleware de erro global, correlationId, headers de segurança, CORS e rate limiting. `docker-compose.yml` ganhou o serviço `api` (Dockerfile multi-stage) e Nginx faz proxy real pra `/api/` e `/swagger/`. `docker compose down -v` + `up -d` do zero: 5/5 containers healthy, fluxo completo (CRUD, estoque, dashboard, bloqueio de exclusão de categoria em uso) validado via curl direto e via Nginx. | Autenticação ainda não ligada — todos os endpoints estão abertos, mas o Swagger já tem o scheme Bearer pronto. Próximo: Bloco 4 (Auth Keycloak: JWT no back com `[Authorize]` por role, login/logout e rotas protegidas no front), aguardando aprovação. |
 | 30/08 ~19h50 | Bloco 4 | Backend: JWT do Keycloak validado (`AuthenticationExtensions.cs`), roles mapeadas pra `ClaimTypes.Role`, `[Authorize]` por role em todos os controllers (leitura=qualquer role, escrita=Manager/Admin, exclusão=Admin). Client Keycloak virou confidencial (ADR 0003). Frontend: Next.js 14 + TypeScript + Tailwind scaffolded em `frontend/`, NextAuth (Auth.js v5) com provider Keycloak, `middleware.ts` protegendo rotas, páginas de login/logout. Dois bugs não-óbvios resolvidos e documentados (roles vindo só do access token, não do profile; `authorized` callback exigido pro middleware bloquear de verdade). Testado via browser real: login completo, roles corretas, logout, bloqueio de rota sem sessão. `docker compose down -v` + `up -d` do zero: 5/5 containers healthy, 401 sem token / 200 com token confirmados. | Frontend ainda roda via `npm run dev` local, não dockerizado (proposital — Bloco 5 constrói a UI de verdade e dockeriza tudo junto). Próximo: Bloco 5 (Frontend: dashboard, CRUD, busca, filtro, paginação, estoque baixo, visual ShopSense), aguardando aprovação. |
+| 30/08 ~23h50 | Bloco 5 | Dashboard (cards, gráfico Recharts, estoque baixo), CRUD completo de produtos/categorias (dialogs RHF+Zod), busca debounced, filtro por categoria, paginação, atualização de estoque separada, tudo com componentes estilo shadcn/ui (código próprio) + TanStack Query + sidebar escura (ShopSense). UI esconde ações por role (Manager cria/edita, só Admin exclui) espelhando o backend. Frontend dockerizado (`output: standalone`) e adicionado ao compose — bloco exigiu debugar a fundo por que o login parou de funcionar uma vez containerizado (Auth.js v5 não separa "endereço de busca" de "identidade do issuer" no discovery OIDC); resolvido com `KC_HOSTNAME`+`KC_HOSTNAME_BACKCHANNEL_DYNAMIC` no Keycloak e provider Keycloak manual (sem discovery) no NextAuth — ver ADR 0004. Testado via browser com 3 roles diferentes contra o stack 100% dockerizado, incluindo `down -v`+`up -d` do zero (6/6 containers healthy). | Testes automatizados ainda não escritos (nenhum xUnit, nenhum Vitest). Próximo: Bloco 6 (Testes), aguardando aprovação. |
 | | | | |

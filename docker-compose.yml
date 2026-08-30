@@ -1,7 +1,6 @@
-# Bloco 1 (infra) + Bloco 3 (API): MongoDB, Mongo Express, Keycloak (com
-# realm/roles/usuários pré-importados), a API .NET e Nginx como reverse
-# proxy. Frontend entra no Bloco 5; até lá, Nginx serve uma página de status
-# em "/" para não falhar por upstream inexistente.
+# Stack completa do desafio: MongoDB, Mongo Express, Keycloak (com
+# realm/roles/usuários pré-importados), API .NET, frontend Next.js e Nginx
+# como reverse proxy.
 name: hypesoft
 
 services:
@@ -63,6 +62,18 @@ services:
       KEYCLOAK_ADMIN: ${KEYCLOAK_ADMIN}
       KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
       KC_HTTP_PORT: 8080
+      # KC_HOSTNAME fixo: o claim "iss" dos tokens e o endpoint de
+      # autorização (pra onde o navegador é redirecionado) sempre usam esse
+      # valor público, não importa se a requisição chegou via "localhost"
+      # (navegador) ou "keycloak" (containers). KC_HOSTNAME_BACKCHANNEL_DYNAMIC
+      # faz só os endpoints de BACKCHANNEL (token/userinfo/jwks — chamados
+      # servidor-a-servidor, nunca pelo navegador) refletirem o host de quem
+      # perguntou, pra ficarem alcançáveis de dentro da rede docker. Sem
+      # isso, o Next.js (frontend/src/auth.ts) não consegue validar o login:
+      # o "iss" que ele espera (fixo) nunca bate com o que o Keycloak
+      # devolveria dinamicamente nos dois lados ao mesmo tempo.
+      KC_HOSTNAME: http://localhost:${KEYCLOAK_PORT}
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
     ports:
       - "${KEYCLOAK_PORT}:8080"
     volumes:
@@ -109,6 +120,42 @@ services:
     networks:
       - hypesoft-net
 
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        # NEXT_PUBLIC_* é embutido no bundle em build time (o navegador do
+        # usuário chama a API diretamente em localhost:5000, não passa pelo
+        # Next.js) — por isso vem como build arg, não só variável de runtime.
+        NEXT_PUBLIC_API_URL: http://localhost:${API_PORT}
+    container_name: hypesoft-frontend
+    restart: unless-stopped
+    environment:
+      NEXTAUTH_URL: http://localhost:${FRONTEND_PORT}
+      NEXTAUTH_SECRET: ${NEXTAUTH_SECRET}
+      KEYCLOAK_CLIENT_ID: ${KEYCLOAK_CLIENT_ID}
+      KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET}
+      # KEYCLOAK_ISSUER (público) é pra onde o NAVEGADOR é redirecionado pra
+      # logar. KEYCLOAK_ISSUER_INTERNAL é o que o SERVIDOR do Next.js usa pra
+      # trocar code por token de dentro do container — mesmo problema do
+      # backend .NET, resolvido ao contrário (ver src/auth.ts).
+      KEYCLOAK_ISSUER: http://localhost:${KEYCLOAK_PORT}/realms/${KEYCLOAK_REALM}
+      KEYCLOAK_ISSUER_INTERNAL: http://keycloak:8080/realms/${KEYCLOAK_REALM}
+    ports:
+      - "${FRONTEND_PORT}:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://127.0.0.1:3000/login"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    networks:
+      - hypesoft-net
+
   nginx:
     image: nginx:alpine
     container_name: hypesoft-nginx
@@ -121,6 +168,8 @@ services:
       keycloak:
         condition: service_healthy
       api:
+        condition: service_healthy
+      frontend:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "wget", "--spider", "-q", "http://127.0.0.1:80"]

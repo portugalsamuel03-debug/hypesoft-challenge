@@ -5,13 +5,13 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace Hypesoft.API.Extensions;
 
-// Valida o JWT emitido pelo Keycloak. Duas URLs diferentes de propósito:
-// "Authority" é o endereço INTERNO da rede docker (a API roda dentro do
-// container e precisa alcançar "keycloak:8080" para baixar as chaves
-// públicas/JWKS). "ValidIssuer" é o endereço PÚBLICO (http://localhost:8080)
-// porque é esse o valor que vem dentro do claim "iss" do token — o
-// navegador do usuário pediu o token via localhost, não via o nome interno
-// do container. Sem essa separação, a validação do issuer falha sempre.
+// Valida o JWT emitido pelo Keycloak. "Authority"/MetadataAddress usa o
+// endereço INTERNO da rede docker (a API baixa o JWKS de dentro do
+// container, via "keycloak:8080"). "ValidIssuer" é o endereço PÚBLICO
+// porque o Keycloak roda com KC_HOSTNAME fixo (ver docker-compose.yml) — o
+// claim "iss" dentro do token é sempre esse valor público, não importa se
+// quem pediu o token foi o navegador (via localhost) ou o servidor do
+// Next.js (via rede docker interna, ver frontend/src/auth.ts).
 public static class AuthenticationExtensions
 {
     public static IServiceCollection AddKeycloakAuthentication(this IServiceCollection services, IConfiguration configuration)
