@@ -32,7 +32,7 @@ O escopo foi desenhado para 1–2 semanas e está sendo executado em ~1 dia.
 
 ## 2. Estado atual
 
-**Última atualização:** 30/08/2026, ~fim da noite (domingo)
+**Última atualização:** 30/08/2026, ~madrugada de segunda
 
 ### Concluído
 
@@ -118,6 +118,19 @@ O escopo foi desenhado para 1–2 semanas e está sendo executado em ~1 dia.
       Zod rodar — silenciosamente, sem nenhuma mensagem de erro (`noValidate`
       adicionado ao formulário). **17/17 testes passando.**
 
+- [x] **Bloco 7 (quase)** — README.md completo (visão geral, arquitetura com diagrama
+      mermaid, guia de instalação, stack, funcionalidades, testes, links pros ADRs,
+      justificativa do que ficou de fora). Collection do Postman
+      (`postman/Hypesoft.postman_collection.json` + environment) com pasta Auth que
+      pega o token do Keycloak automaticamente — testada manualmente contra o stack
+      rodando (criar categoria → criar produto → atualizar estoque → dashboard →
+      excluir). **Teste do zero de verdade**: `git clone` numa pasta separada
+      (`/tmp/hypesoft-clean-test`) + `cp .env.example .env` + `docker compose up -d
+      --build` → 6/6 containers healthy, login (User) + dashboard com dados reais
+      validados via browser, sem nenhum ajuste manual. **Repositório GitHub público
+      criado e com push feito**: https://github.com/portugalsamuel03-debug/hypesoft-challenge
+      (branch `main`, renomeada de `master` pra bater com a convenção do CLAUDE.md §12).
+
 ### Pendente
 
 | # | Bloco | Status |
@@ -129,10 +142,14 @@ O escopo foi desenhado para 1–2 semanas e está sendo executado em ~1 dia.
 | 4 | Auth (Keycloak JWT + roles, back e front) | ✅ Feito |
 | 5 | Frontend (Next.js 14 — dashboard, CRUD, busca, filtro, paginação) | ✅ Feito |
 | 6 | Testes (xUnit + Vitest) | ✅ Feito |
-| 7 | Entrega (README, ADRs, Postman, vídeo) | ⬜ Pendente |
+| 7 | Entrega (README, ADRs, Postman, GitHub público, vídeo) | 🟡 Falta só o vídeo |
 
-**Próximo passo imediato:** aguardando aprovação para o Bloco 7 (Entrega: README,
-Postman, revisão final, teste do zero, vídeo).
+**Próximo passo imediato:** falta só o **vídeo de 5–10 minutos** (§13 dos entregáveis) —
+isso é gravação humana, nenhuma IA grava por você. Roteiro sugerido: demo rápida do
+CRUD/dashboard logado como Admin, troca pra Manager/User mostrando os botões
+sumindo por role, um `docker compose down -v` + `up -d` ao vivo pra provar que sobe do
+zero, e 2-3 minutos comentando as decisões técnicas mais interessantes (ADRs 0002, 0004
+são as que têm mais "história" pra contar). Depois disso, o desafio está 100% entregue.
 
 ### Notas técnicas do Bloco 6 (para não redescobrir)
 
@@ -565,4 +582,5 @@ Preencher ao fim de cada bloco. Ajuda a próxima ferramenta a saber onde parou e
 | 30/08 ~19h50 | Bloco 4 | Backend: JWT do Keycloak validado (`AuthenticationExtensions.cs`), roles mapeadas pra `ClaimTypes.Role`, `[Authorize]` por role em todos os controllers (leitura=qualquer role, escrita=Manager/Admin, exclusão=Admin). Client Keycloak virou confidencial (ADR 0003). Frontend: Next.js 14 + TypeScript + Tailwind scaffolded em `frontend/`, NextAuth (Auth.js v5) com provider Keycloak, `middleware.ts` protegendo rotas, páginas de login/logout. Dois bugs não-óbvios resolvidos e documentados (roles vindo só do access token, não do profile; `authorized` callback exigido pro middleware bloquear de verdade). Testado via browser real: login completo, roles corretas, logout, bloqueio de rota sem sessão. `docker compose down -v` + `up -d` do zero: 5/5 containers healthy, 401 sem token / 200 com token confirmados. | Frontend ainda roda via `npm run dev` local, não dockerizado (proposital — Bloco 5 constrói a UI de verdade e dockeriza tudo junto). Próximo: Bloco 5 (Frontend: dashboard, CRUD, busca, filtro, paginação, estoque baixo, visual ShopSense), aguardando aprovação. |
 | 30/08 ~23h50 | Bloco 5 | Dashboard (cards, gráfico Recharts, estoque baixo), CRUD completo de produtos/categorias (dialogs RHF+Zod), busca debounced, filtro por categoria, paginação, atualização de estoque separada, tudo com componentes estilo shadcn/ui (código próprio) + TanStack Query + sidebar escura (ShopSense). UI esconde ações por role (Manager cria/edita, só Admin exclui) espelhando o backend. Frontend dockerizado (`output: standalone`) e adicionado ao compose — bloco exigiu debugar a fundo por que o login parou de funcionar uma vez containerizado (Auth.js v5 não separa "endereço de busca" de "identidade do issuer" no discovery OIDC); resolvido com `KC_HOSTNAME`+`KC_HOSTNAME_BACKCHANNEL_DYNAMIC` no Keycloak e provider Keycloak manual (sem discovery) no NextAuth — ver ADR 0004. Testado via browser com 3 roles diferentes contra o stack 100% dockerizado, incluindo `down -v`+`up -d` do zero (6/6 containers healthy). | Testes automatizados ainda não escritos (nenhum xUnit, nenhum Vitest). Próximo: Bloco 6 (Testes), aguardando aprovação. |
 | 30/08 fim da noite | Bloco 6 | Backend: 3 projetos de teste (`Hypesoft.Domain.Tests`, `Hypesoft.Application.Tests`, `Hypesoft.API.IntegrationTests` com Testcontainers.MongoDb + TestAuthHandler fake — ver ADR 0005). 51/51 passando. Frontend: Vitest + Testing Library, 17 testes (utils, CategoryForm, ProductForm, useRoles). Os testes de ProductForm pegaram um bug de produção real: `<input type="number" min="0">` bloqueava o submit via validação nativa do HTML5 antes do Zod rodar, sem nenhum erro visível — corrigido com `noValidate`. Frontend rebuildado e redeployado no Docker com o fix. 17/17 passando. | Nenhuma pendência técnica conhecida nos 6 blocos obrigatórios. Próximo: Bloco 7 (Entrega — README, Postman, ADRs revisados, teste do zero, vídeo), aguardando aprovação. |
+| 30/08 madrugada de segunda | Bloco 7 | README.md completo (arquitetura, instalação, stack, testes, ADRs, o-que-ficou-de-fora). Collection + environment do Postman testados manualmente ponta a ponta. Teste do zero de verdade: clone numa pasta separada + `up -d --build`, 6/6 healthy, login e dashboard validados via browser sem nenhum ajuste manual. Repositório GitHub público criado (`gh repo create`) e push feito — branch renomeada `master`→`main` pra bater com o CLAUDE.md §12: https://github.com/portugalsamuel03-debug/hypesoft-challenge | Falta só o vídeo de 5–10 min (gravação humana). Depois disso o desafio está 100% entregue — nenhum bloco obrigatório pendente. |
 | | | | |

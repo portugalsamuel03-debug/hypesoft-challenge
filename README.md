@@ -4,6 +4,7 @@ Desafio técnico da Hypesoft: um sistema de gestão de produtos, categorias e
 estoque com dashboard, autenticação via Keycloak e autorização por role.
 
 > Repositório do desafio original: https://github.com/hypesoftlabs/desafio-1
+> Repositório desta implementação: https://github.com/portugalsamuel03-debug/hypesoft-challenge
 
 ## Sumário
 
@@ -80,7 +81,7 @@ Pré-requisitos: Docker e Docker Compose. Nada mais precisa estar instalado
 na máquina — todo o resto (Mongo, Keycloak, .NET, Node) roda em container.
 
 ```bash
-git clone <url-do-repositorio>
+git clone https://github.com/portugalsamuel03-debug/hypesoft-challenge.git
 cd hypesoft-challenge
 cp .env.example .env
 docker compose up -d
