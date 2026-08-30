@@ -1,0 +1,223 @@
+# Hypesoft — Sistema de Gestão de Produtos
+
+Desafio técnico da Hypesoft: um sistema de gestão de produtos, categorias e
+estoque com dashboard, autenticação via Keycloak e autorização por role.
+
+> Repositório do desafio original: https://github.com/hypesoftlabs/desafio-1
+
+## Sumário
+
+- [Visão geral](#visão-geral)
+- [Stack](#stack)
+- [Arquitetura](#arquitetura)
+- [Como rodar](#como-rodar)
+- [URLs e credenciais](#urls-e-credenciais)
+- [Funcionalidades](#funcionalidades)
+- [Testes](#testes)
+- [Decisões técnicas (ADRs)](#decisões-técnicas-adrs)
+- [O que ficou de fora](#o-que-ficou-de-fora)
+- [Postman](#postman)
+- [Estrutura de pastas](#estrutura-de-pastas)
+
+## Visão geral
+
+CRUD de produtos e categorias, controle de estoque com alerta de estoque
+baixo, dashboard com métricas e gráfico, e login via Keycloak (OAuth2/OIDC)
+com três roles (`Admin`, `Manager`, `User`) cada uma com um nível de acesso
+diferente na API e na interface.
+
+## Stack
+
+| Camada | Tecnologias |
+|---|---|
+| Backend | .NET 9, Clean Architecture + DDD, CQRS com MediatR, MongoDB (via `MongoDB.Driver`), FluentValidation, AutoMapper, Serilog |
+| Frontend | Next.js 14 (App Router), TypeScript, TailwindCSS, componentes estilo shadcn/ui, TanStack Query, React Hook Form + Zod, Recharts |
+| Infra | MongoDB, Keycloak, Nginx, Docker Compose |
+| Testes | xUnit + FluentAssertions + Moq + Testcontainers (backend), Vitest + Testing Library (frontend) |
+
+## Arquitetura
+
+```mermaid
+flowchart TB
+    subgraph Cliente
+        Browser["Navegador"]
+    end
+
+    subgraph Docker["docker compose"]
+        Frontend["Next.js<br/>:3000"]
+        Nginx["Nginx<br/>:80 (proxy /api e /swagger)"]
+        API["Hypesoft.API<br/>:5000"]
+        Keycloak["Keycloak<br/>:8080"]
+        Mongo[("MongoDB<br/>:27017")]
+        MongoExpress["Mongo Express<br/>:8081"]
+    end
+
+    Browser -->|login/logout, dashboard, CRUD| Frontend
+    Browser -->|redirect OAuth2| Keycloak
+    Frontend -->|Bearer token| API
+    Nginx --> API
+    Nginx --> Keycloak
+    API -->|valida JWT| Keycloak
+    API --> Mongo
+    MongoExpress --> Mongo
+```
+
+O backend segue Clean Architecture com quatro camadas:
+
+```
+Hypesoft.Domain          # Entidades ricas, Value Objects, interfaces de repositório — sem dependência de framework
+Hypesoft.Application     # Commands/Queries/Handlers (CQRS via MediatR), DTOs, Validators
+Hypesoft.Infrastructure  # Implementação dos repositórios (MongoDB.Driver), seed, health checks
+Hypesoft.API             # Controllers, autenticação, middlewares, Swagger
+```
+
+Regra seguida à risca: **controller nunca fala com repositório direto** —
+tudo passa por um Command ou Query do MediatR.
+
+## Como rodar
+
+Pré-requisitos: Docker e Docker Compose. Nada mais precisa estar instalado
+na máquina — todo o resto (Mongo, Keycloak, .NET, Node) roda em container.
+
+```bash
+git clone <url-do-repositorio>
+cd hypesoft-challenge
+cp .env.example .env
+docker compose up -d
+```
+
+Aguarde todos os containers ficarem `healthy` (leva cerca de 1–2 minutos na
+primeira vez, por causa do build das imagens e do boot do Keycloak):
+
+```bash
+docker compose ps
+```
+
+Pronto — acesse http://localhost:3000 e faça login com um dos usuários de
+teste (tabela abaixo). O banco já sobe populado com 4 categorias e 13
+produtos de exemplo.
+
+Para derrubar tudo (incluindo os dados): `docker compose down -v`.
+
+## URLs e credenciais
+
+| Serviço | URL |
+|---|---|
+| Frontend | http://localhost:3000 |
+| API | http://localhost:5000 |
+| Swagger | http://localhost:5000/swagger |
+| Mongo Express | http://localhost:8081 |
+| Keycloak (admin console) | http://localhost:8080 |
+
+**Usuários de teste** (senha entre parênteses):
+
+| Usuário | Role | Pode... |
+|---|---|---|
+| `admin@hypesoft.com` (`Admin@123`) | Admin | Tudo, incluindo excluir produtos/categorias |
+| `manager@hypesoft.com` (`Manager@123`) | Manager | Criar/editar produtos e categorias, atualizar estoque |
+| `user@hypesoft.com` (`User@123`) | User | Só leitura (dashboard, listagens) |
+
+**Admin do Keycloak** (para ver/editar o realm pela UI): `admin` / `admin123`.
+**Mongo Express**: `admin` / `admin123`. Todas essas credenciais são só de
+ambiente local — ver `.env.example`.
+
+## Funcionalidades
+
+- **Produtos** — CRUD completo (nome, descrição, preço, categoria, estoque),
+  busca por nome, filtro por categoria, paginação.
+- **Categorias** — CRUD simples; exclusão é bloqueada (409) se a categoria
+  tiver produtos associados.
+- **Estoque** — atualização manual da quantidade (fluxo separado do CRUD do
+  produto); produtos com menos de 10 unidades aparecem como "estoque baixo".
+- **Dashboard** — total de produtos, valor total em estoque
+  (Σ preço × quantidade), lista de estoque baixo, gráfico de produtos por
+  categoria.
+- **Autenticação** — login/logout via Keycloak, rotas protegidas no
+  frontend (middleware), autorização por role tanto na API
+  (`[Authorize(Roles = ...)]`) quanto na UI (botões escondidos conforme a
+  role — só de UX, quem garante é a API).
+
+## Testes
+
+```bash
+# Backend (precisa de Docker rodando — os testes de integração sobem um MongoDB real)
+cd backend
+dotnet test Hypesoft.sln
+
+# Frontend
+cd frontend
+npm install
+npm run test
+```
+
+51 testes no backend (Domain, Application/Handlers, integração dos
+endpoints principais) e 17 no frontend (utils, formulários, hooks) — todos
+passando.
+
+## Decisões técnicas (ADRs)
+
+Decisões que fugiram do caminho óbvio, com o porquê, ficam registradas em
+`docs/adr/`:
+
+- [0001 — Fixar versão do AutoMapper](docs/adr/0001-automapper-version-pin.md)
+- [0002 — MongoDB.Driver em vez do provider EF Core Mongo](docs/adr/0002-mongodb-driver-over-ef-core.md)
+- [0003 — Client Keycloak confidencial + NextAuth](docs/adr/0003-keycloak-confidential-client-nextauth.md)
+- [0004 — Provider Keycloak manual no NextAuth (sem discovery automático)](docs/adr/0004-nextauth-manual-oauth-endpoints.md)
+- [0005 — Testes de integração com Testcontainers + auth fake](docs/adr/0005-integration-tests-testcontainers.md)
+
+O [HANDOFF.md](HANDOFF.md) tem o histórico bloco a bloco do desenvolvimento,
+incluindo os problemas não-óbvios encontrados no caminho (e como foram
+resolvidos) — útil se algum comportamento parecer estranho e você quiser
+entender a razão.
+
+## O que ficou de fora
+
+Deliberadamente não implementados neste escopo, com o motivo:
+
+| Item | Por quê |
+|---|---|
+| GraphQL | REST já atende o caso de uso; GraphQL adicionaria complexidade sem ganho neste escopo. |
+| SignalR / WebSockets | Nenhuma funcionalidade do desafio precisa de atualização em tempo real. |
+| PWA | Fora do escopo funcional pedido; não há caso de uso offline aqui. |
+| i18n | Sistema interno, público único, um idioma. |
+| Redis | Cache não é necessário no volume de dados deste desafio (catálogo pequeno). |
+| Testes E2E (Playwright) | Os testes de integração (backend, com Mongo real) e o Vitest (frontend) já cobrem os fluxos principais; E2E completo ficaria redundante pro tempo disponível. |
+| Cobertura de 85% via coverlet | Prioridade foi cobrir as regras de negócio e os fluxos de autorização que mais importam, não perseguir um número. |
+
+## Postman
+
+Collection em [`postman/Hypesoft.postman_collection.json`](postman/Hypesoft.postman_collection.json),
+com uma pasta "Auth" que pega o token do Keycloak automaticamente (script
+de pre-request) e salva numa variável de coleção usada pelas outras
+requisições. Importe a collection e o ambiente
+[`postman/Hypesoft.postman_environment.json`](postman/Hypesoft.postman_environment.json)
+no Postman, rode a requisição "Login" dentro de "Auth" primeiro, e as
+demais requisições já saem autenticadas.
+
+## Estrutura de pastas
+
+```
+backend/src/
+├── Hypesoft.Domain/          # Entities, ValueObjects, Repositories (interfaces)
+├── Hypesoft.Application/     # Commands, Queries, Handlers, DTOs, Validators
+├── Hypesoft.Infrastructure/  # Repositórios (MongoDB.Driver), seed, health checks
+└── Hypesoft.API/             # Controllers, Auth, Middlewares, Extensions
+backend/tests/
+├── Hypesoft.Domain.Tests/
+├── Hypesoft.Application.Tests/
+└── Hypesoft.API.IntegrationTests/
+
+frontend/src/
+├── app/                # Rotas (App Router) — (app)/ é a área autenticada, login/ fica fora
+├── components/{ui,forms,charts,layout,providers}/
+├── hooks/              # TanStack Query hooks + useRoles
+├── services/           # Chamadas HTTP à API
+├── types/
+└── lib/                # api-client, utils
+
+infra/
+├── keycloak/           # Realm exportado (roles, client, usuários de teste)
+└── nginx/              # Reverse proxy (/api, /swagger)
+
+docs/adr/                # Registro de decisões técnicas
+```
