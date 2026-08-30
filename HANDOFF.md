@@ -32,7 +32,7 @@ O escopo foi desenhado para 1–2 semanas e está sendo executado em ~1 dia.
 
 ## 2. Estado atual
 
-**Última atualização:** 30/08/2026, ~14h30 (domingo)
+**Última atualização:** 30/08/2026, ~17h40 (domingo)
 
 ### Concluído
 
@@ -59,6 +59,20 @@ O escopo foi desenhado para 1–2 semanas e está sendo executado em ~1 dia.
       duplicado?) e AutoMapper (perfil único `MappingProfile`). Solução builda sem erros
       (`dotnet build Hypesoft.sln`).
 
+- [x] **Bloco 3** — `Hypesoft.Infrastructure` (MongoDB.Driver puro, não EF Core — ver
+      ADR 0002) com `MongoDbContext`, repositórios de Produto/Categoria, índices
+      (`Name`, `CategoryId`, `StockQuantity`), `DataSeeder` (4 categorias + 13 produtos,
+      alguns já abaixo do limite de estoque baixo) e `MongoHealthCheck`. `Hypesoft.API`
+      com Controllers REST completos (Products/Categories/Dashboard), Swagger com
+      security scheme Bearer já pronto pro Bloco 4, Serilog (console + request logging +
+      correlationId), middleware global de erro, headers de segurança, CORS e rate
+      limiting (100 req/min por IP). `docker-compose.yml` ganhou o serviço `api`
+      (Dockerfile multi-stage) e o Nginx agora faz proxy de verdade para `/api/` e
+      `/swagger/`. Testado com `docker compose down -v` + `up -d` do zero: 5/5
+      containers healthy, seed rodou, CRUD completo (criar/atualizar/estoque/excluir),
+      filtro de estoque baixo, dashboard e bloqueio de exclusão de categoria em uso
+      (409) validados via curl direto e via Nginx.
+
 ### Pendente
 
 | # | Bloco | Status |
@@ -66,13 +80,42 @@ O escopo foi desenhado para 1–2 semanas e está sendo executado em ~1 dia.
 | 0 | Setup do repo (`.gitignore`, `.env.example`, estrutura de pastas, `global.json`) | ✅ Feito |
 | 1 | **Infra** — docker-compose (Mongo, Mongo Express, Keycloak, Nginx) | ✅ Feito |
 | 2 | Domain + Application (DDD, CQRS, MediatR) | ✅ Feito |
-| 3 | Infrastructure + API (EF Core/Mongo, Controllers, Swagger, Serilog) | ⬜ Pendente |
+| 3 | Infrastructure + API (Mongo Driver, Controllers, Swagger, Serilog) | ✅ Feito |
 | 4 | Auth (Keycloak JWT + roles, back e front) | ⬜ Pendente |
 | 5 | Frontend (Next.js 14) | ⬜ Pendente |
 | 6 | Testes (xUnit + Vitest) | ⬜ Pendente |
 | 7 | Entrega (README, ADRs, Postman, vídeo) | ⬜ Pendente |
 
-**Próximo passo imediato:** aguardando aprovação para o Bloco 3 (Infrastructure + API).
+**Próximo passo imediato:** aguardando aprovação para o Bloco 4 (Auth: Keycloak JWT no
+back, roles, login/logout e rotas protegidas no front).
+
+### Notas técnicas do Bloco 3 (para não redescobrir)
+
+- **MongoDB.Driver em vez de MongoDB.EntityFrameworkCore** — decisão pré-autorizada no
+  próprio HANDOFF §9 (risco conhecido). Ver ADR 0002 para o raciocínio completo.
+- **`BsonConfiguration.cs` não usa `AutoMap()` puro**: as entidades têm um construtor
+  público com parâmetros (usado pelo Domain para criar produtos/categorias válidos) e um
+  construtor privado sem parâmetros (só para o Mongo popular via reflection). Se você
+  chamar só `cm.AutoMap()`, o driver detecta o construtor público como "creator" via
+  convenção e registra ele JUNTO com o `SetCreator` explícito — os dois são validados no
+  `Freeze()` e o automático quebra com `BsonSerializationException: Creator map ... has N
+  arguments, but none are configured`. A correção foi mapear cada membro manualmente
+  (`cm.MapMember(...)`) sem chamar `AutoMap()`, deixando só o `SetCreator` apontando pro
+  construtor privado. **Se adicionar uma propriedade nova em `Product`/`Category`, ela
+  precisa ser adicionada manualmente em `BsonConfiguration.cs` também** — não é automático.
+- **Índices do Mongo ficam em PascalCase** (`Name`, `CategoryId`, `StockQuantity`), não
+  camelCase — o driver usa o nome da propriedade C# como nome do campo BSON por padrão, e
+  não registramos uma `CamelCaseElementNameConvention`. Funcionalmente correto (os campos
+  pedidos pelo desafio estão indexados), só um detalhe cosmético caso alguém compare direto
+  com o Mongo Express.
+- **Runtime image do backend instala `curl`** (não vem por padrão na imagem
+  `aspnet:9.0`) só para o `HEALTHCHECK` do compose funcionar.
+- **Swagger fica ligado sempre que `ASPNETCORE_ENVIRONMENT=Development`** (é o default no
+  `.env.example`). Se alguém trocar para `Production` no `.env`, o Swagger some — isso é
+  esperado (`Program.cs` só chama `UseSwagger()` em `IsDevelopment()`).
+- **Autenticação ainda não está ligada** — todos os endpoints estão abertos. O Swagger já
+  tem o security scheme Bearer configurado (pronto pra colar o token do Keycloak), mas
+  nenhum `[Authorize]` foi adicionado ainda; isso é o Bloco 4.
 
 ### Notas técnicas do Bloco 2 (para não redescobrir)
 
@@ -372,4 +415,5 @@ Preencher ao fim de cada bloco. Ajuda a próxima ferramenta a saber onde parou e
 | 30/08 ~04h | Ambiente | .NET 9, Node, Git, Docker + WSL2 instalados e verificados. Repo criado, CLAUDE.md e HANDOFF.md na raiz. | Nenhum código escrito ainda. Começar pelo Bloco 0 + 1. |
 | 30/08 ~13h30 | Bloco 0 + 1 | Estrutura de pastas criada, `.gitignore`/`.env.example`/`global.json` adicionados. `docker-compose.yml` com Mongo, Mongo Express, Keycloak (realm/roles/usuários via JSON) e Nginx. Testado `down -v` + `up -d` do zero: 4/4 containers healthy, login OIDC validado via curl. | Nginx só serve status page em `/` (API/front ainda não existem). Próximo: Bloco 2 (Domain + Application), aguardando aprovação. |
 | 30/08 ~14h30 | Bloco 2 | `backend/Hypesoft.sln` criado com `Hypesoft.Domain` e `Hypesoft.Application`. Entities `Product`/`Category` (ricas, setters privados), VO `Money`, interfaces de repositório no Domain. Commands/Queries/Handlers/DTOs/Validators completos (Produtos, Categorias, Dashboard) com MediatR + FluentValidation (com validação assíncrona via repositório) + AutoMapper. `dotnet build Hypesoft.sln` passa sem erro. ADR 0001 registrado (versão do AutoMapper). | Nenhuma implementação de repositório ainda (Infrastructure não existe) — solução builda porque Application só depende de interfaces. Próximo: Bloco 3 (Infrastructure + API: Mongo Driver/EF Core, Controllers, Swagger, Serilog, seed), aguardando aprovação. |
+| 30/08 ~17h40 | Bloco 3 | `Hypesoft.Infrastructure` com MongoDB.Driver puro (ADR 0002 — provider EF Core Mongo descartado por limitação de LINQ), repositórios, índices, seed (4 categorias/13 produtos) e health check real do Mongo. `Hypesoft.API` com Controllers REST, Swagger (+security scheme Bearer), Serilog, middleware de erro global, correlationId, headers de segurança, CORS e rate limiting. `docker-compose.yml` ganhou o serviço `api` (Dockerfile multi-stage) e Nginx faz proxy real pra `/api/` e `/swagger/`. `docker compose down -v` + `up -d` do zero: 5/5 containers healthy, fluxo completo (CRUD, estoque, dashboard, bloqueio de exclusão de categoria em uso) validado via curl direto e via Nginx. | Autenticação ainda não ligada — todos os endpoints estão abertos, mas o Swagger já tem o scheme Bearer pronto. Próximo: Bloco 4 (Auth Keycloak: JWT no back com `[Authorize]` por role, login/logout e rotas protegidas no front), aguardando aprovação. |
 | | | | |

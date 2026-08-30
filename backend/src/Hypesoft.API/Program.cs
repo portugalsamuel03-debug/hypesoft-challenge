@@ -1,0 +1,89 @@
+using FluentValidation;
+using Hypesoft.API.Extensions;
+using Hypesoft.API.Middlewares;
+using Hypesoft.Application;
+using Hypesoft.Application.Behaviors;
+using Hypesoft.Infrastructure;
+using Hypesoft.Infrastructure.Data;
+using Hypesoft.Infrastructure.Services;
+using Serilog;
+
+// Bootstrap logger: existe para capturar erro de configuração/DI ANTES do
+// host terminar de montar (se isso falhar, é o único jeito de saber por quê).
+Log.Logger = new LoggerConfiguration()
+    .WriteTo.Console()
+    .CreateBootstrapLogger();
+
+try
+{
+    var builder = WebApplication.CreateBuilder(args);
+
+    builder.Host.UseSerilog((context, services, configuration) => configuration
+        .ReadFrom.Configuration(context.Configuration)
+        .ReadFrom.Services(services));
+
+    var applicationAssembly = typeof(Hypesoft.Application.Commands.CreateProductCommand).Assembly;
+
+    // MediatR = o "roteador" do CQRS: cada Command/Query vira uma mensagem
+    // entregue a exatamente um Handler daquele assembly.
+    builder.Services.AddMediatR(cfg =>
+    {
+        cfg.RegisterServicesFromAssembly(applicationAssembly);
+        cfg.AddOpenBehavior(typeof(ValidationBehavior<,>));
+    });
+    builder.Services.AddValidatorsFromAssembly(applicationAssembly);
+    builder.Services.AddAutoMapper(typeof(MappingProfile).Assembly);
+
+    builder.Services.AddInfrastructure(builder.Configuration);
+
+    builder.Services.AddControllers();
+    builder.Services.AddSwaggerDocumentation();
+    builder.Services.AddCorsPolicy(builder.Configuration);
+    builder.Services.AddApiRateLimiting();
+    builder.Services.AddApiHealthChecks();
+
+    var app = builder.Build();
+
+    // Índices + seed de dados rodam uma vez no boot. Se o Mongo ainda não
+    // subiu (compose iniciando tudo junto), falha aqui é aceitável — o
+    // container reinicia e tenta de novo (restart: unless-stopped no compose).
+    using (var scope = app.Services.CreateScope())
+    {
+        var context = scope.ServiceProvider.GetRequiredService<MongoDbContext>();
+        await context.EnsureIndexesAsync();
+
+        var seeder = scope.ServiceProvider.GetRequiredService<DataSeeder>();
+        await seeder.SeedAsync();
+    }
+
+    app.UseSerilogRequestLogging();
+
+    if (app.Environment.IsDevelopment())
+    {
+        app.UseSwagger();
+        app.UseSwaggerUI();
+    }
+
+    app.UseMiddleware<CorrelationIdMiddleware>();
+    app.UseMiddleware<ExceptionHandlingMiddleware>();
+    app.UseMiddleware<SecurityHeadersMiddleware>();
+
+    app.UseCors("Default");
+    app.UseRateLimiter();
+
+    app.UseAuthorization();
+
+    app.MapControllers();
+    app.MapHealthChecks("/health/live");
+    app.MapHealthChecks("/health/ready");
+
+    app.Run();
+}
+catch (Exception ex)
+{
+    Log.Fatal(ex, "A aplicação falhou ao iniciar.");
+}
+finally
+{
+    Log.CloseAndFlush();
+}

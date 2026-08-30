@@ -1,0 +1,92 @@
+using Hypesoft.Application.Commands;
+using Hypesoft.Application.DTOs;
+using Hypesoft.Application.Queries;
+using MediatR;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Hypesoft.API.Controllers;
+
+// Controller "burro" de propósito: só recebe HTTP, monta um Command/Query e
+// manda pro MediatR. Nenhuma regra de negócio mora aqui — é a regra de ouro
+// do CQRS que o CLAUDE.md pede ("controller nunca chama repositório direto").
+[ApiController]
+[Route("api/[controller]")]
+[Produces("application/json")]
+public class ProductsController(IMediator mediator) : ControllerBase
+{
+    /// <summary>Lista produtos paginados, com busca por nome e filtro por categoria.</summary>
+    [HttpGet]
+    [ProducesResponseType(typeof(PagedResultDto<ProductDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<PagedResultDto<ProductDto>>> GetAll(
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 10,
+        [FromQuery] string? search = null,
+        [FromQuery] string? categoryId = null,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await mediator.Send(new GetProductsQuery(page, pageSize, search, categoryId), cancellationToken);
+        return Ok(result);
+    }
+
+    /// <summary>Produtos com estoque abaixo de 10 unidades.</summary>
+    [HttpGet("low-stock")]
+    [ProducesResponseType(typeof(IReadOnlyList<ProductDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyList<ProductDto>>> GetLowStock(CancellationToken cancellationToken)
+    {
+        var result = await mediator.Send(new GetLowStockProductsQuery(), cancellationToken);
+        return Ok(result);
+    }
+
+    [HttpGet("{id}")]
+    [ProducesResponseType(typeof(ProductDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<ProductDto>> GetById(string id, CancellationToken cancellationToken)
+    {
+        var result = await mediator.Send(new GetProductByIdQuery(id), cancellationToken);
+        return result is null ? NotFound() : Ok(result);
+    }
+
+    [HttpPost]
+    [ProducesResponseType(typeof(ProductDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<ProductDto>> Create(CreateProductRequest request, CancellationToken cancellationToken)
+    {
+        var command = new CreateProductCommand(request.Name, request.Description, request.Price, request.CategoryId, request.StockQuantity);
+        var result = await mediator.Send(command, cancellationToken);
+        return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
+    }
+
+    [HttpPut("{id}")]
+    [ProducesResponseType(typeof(ProductDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<ProductDto>> Update(string id, UpdateProductRequest request, CancellationToken cancellationToken)
+    {
+        var command = new UpdateProductCommand(id, request.Name, request.Description, request.Price, request.CategoryId);
+        var result = await mediator.Send(command, cancellationToken);
+        return Ok(result);
+    }
+
+    /// <summary>Atualização manual da quantidade em estoque (fluxo separado do CRUD completo).</summary>
+    [HttpPatch("{id}/stock")]
+    [ProducesResponseType(typeof(ProductDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<ProductDto>> UpdateStock(string id, UpdateStockRequest request, CancellationToken cancellationToken)
+    {
+        var result = await mediator.Send(new UpdateProductStockCommand(id, request.Quantity), cancellationToken);
+        return Ok(result);
+    }
+
+    [HttpDelete("{id}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Delete(string id, CancellationToken cancellationToken)
+    {
+        await mediator.Send(new DeleteProductCommand(id), cancellationToken);
+        return NoContent();
+    }
+}
+
+public record CreateProductRequest(string Name, string? Description, decimal Price, string CategoryId, int StockQuantity);
+public record UpdateProductRequest(string Name, string? Description, decimal Price, string CategoryId);
+public record UpdateStockRequest(int Quantity);

@@ -11,18 +11,19 @@ namespace Hypesoft.Application.Handlers;
 // Um Handler por Command/Query, cada um fazendo uma coisa só — é o que torna
 // CQRS+MediatR testável: dá pra testar "criar produto" sem precisar montar um
 // Controller ou um pipeline HTTP inteiro.
-public class CreateProductCommandHandler(IProductRepository products, IMapper mapper)
+public class CreateProductCommandHandler(IProductRepository products, ICategoryRepository categories, IMapper mapper)
     : IRequestHandler<CreateProductCommand, ProductDto>
 {
     public async Task<ProductDto> Handle(CreateProductCommand request, CancellationToken cancellationToken)
     {
         var product = new Product(request.Name, request.Description, request.Price, request.CategoryId, request.StockQuantity);
         await products.AddAsync(product, cancellationToken);
-        return mapper.Map<ProductDto>(product);
+        var dtos = await GetProductsQueryHandler.MapWithCategoryNameAsync([product], categories, mapper, cancellationToken);
+        return dtos[0];
     }
 }
 
-public class UpdateProductCommandHandler(IProductRepository products, IMapper mapper)
+public class UpdateProductCommandHandler(IProductRepository products, ICategoryRepository categories, IMapper mapper)
     : IRequestHandler<UpdateProductCommand, ProductDto>
 {
     public async Task<ProductDto> Handle(UpdateProductCommand request, CancellationToken cancellationToken)
@@ -32,11 +33,12 @@ public class UpdateProductCommandHandler(IProductRepository products, IMapper ma
 
         product.Update(request.Name, request.Description, request.Price, request.CategoryId);
         await products.UpdateAsync(product, cancellationToken);
-        return mapper.Map<ProductDto>(product);
+        var dtos = await GetProductsQueryHandler.MapWithCategoryNameAsync([product], categories, mapper, cancellationToken);
+        return dtos[0];
     }
 }
 
-public class UpdateProductStockCommandHandler(IProductRepository products, IMapper mapper)
+public class UpdateProductStockCommandHandler(IProductRepository products, ICategoryRepository categories, IMapper mapper)
     : IRequestHandler<UpdateProductStockCommand, ProductDto>
 {
     public async Task<ProductDto> Handle(UpdateProductStockCommand request, CancellationToken cancellationToken)
@@ -46,7 +48,8 @@ public class UpdateProductStockCommandHandler(IProductRepository products, IMapp
 
         product.UpdateStock(request.Quantity);
         await products.UpdateAsync(product, cancellationToken);
-        return mapper.Map<ProductDto>(product);
+        var dtos = await GetProductsQueryHandler.MapWithCategoryNameAsync([product], categories, mapper, cancellationToken);
+        return dtos[0];
     }
 }
 

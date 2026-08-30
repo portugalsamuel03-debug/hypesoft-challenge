@@ -1,0 +1,21 @@
+using Hypesoft.Application.DTOs;
+using Hypesoft.Application.Queries;
+using MediatR;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Hypesoft.API.Controllers;
+
+[ApiController]
+[Route("api/[controller]")]
+[Produces("application/json")]
+public class DashboardController(IMediator mediator) : ControllerBase
+{
+    /// <summary>Total de produtos, valor total em estoque, estoque baixo e produtos por categoria.</summary>
+    [HttpGet("summary")]
+    [ProducesResponseType(typeof(DashboardSummaryDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<DashboardSummaryDto>> GetSummary(CancellationToken cancellationToken)
+    {
+        var result = await mediator.Send(new GetDashboardSummaryQuery(), cancellationToken);
+        return Ok(result);
+    }
+}
