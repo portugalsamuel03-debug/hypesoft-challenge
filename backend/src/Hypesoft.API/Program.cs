@@ -89,3 +89,8 @@ finally
 {
     Log.CloseAndFlush();
 }
+
+// Classe parcial pública vazia: é o "gancho" que o WebApplicationFactory<Program>
+// dos testes de integração precisa pra rodar a API inteira num host de teste.
+// Programas com top-level statements não expõem uma classe Program por padrão.
+public partial class Program;

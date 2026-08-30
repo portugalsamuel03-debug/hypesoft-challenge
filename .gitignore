@@ -6,6 +6,7 @@ obj/
 .vs/
 *.dll
 *.pdb
+TestResults/
 
 # --- Node / Frontend ---
 node_modules/

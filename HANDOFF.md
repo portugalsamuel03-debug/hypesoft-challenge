@@ -32,7 +32,7 @@ O escopo foi desenhado para 1–2 semanas e está sendo executado em ~1 dia.
 
 ## 2. Estado atual
 
-**Última atualização:** 30/08/2026, ~23h50 (domingo)
+**Última atualização:** 30/08/2026, ~fim da noite (domingo)
 
 ### Concluído
 
@@ -104,6 +104,20 @@ O escopo foi desenhado para 1–2 semanas e está sendo executado em ~1 dia.
       corretamente por role. `docker compose down -v` + `up -d` do zero: 6/6 containers
       healthy, login completo pelo Keycloak funcionando 100% dockerizado.
 
+- [x] **Bloco 6** — Backend: 3 projetos de teste novos em `backend/tests/`.
+      `Hypesoft.Domain.Tests` (24 testes: regras de `Product`/`Category`/`Money`, sem
+      nenhum mock — Domain é puro). `Hypesoft.Application.Tests` (17 testes: Handlers com
+      Moq para os repositórios + AutoMapper real, Validators do FluentValidation
+      incluindo a checagem assíncrona contra repositório). `Hypesoft.API.IntegrationTests`
+      (10 testes: `WebApplicationFactory` + MongoDB real via Testcontainers +
+      `TestAuthHandler` fake para simular roles sem depender do Keycloak — ver ADR 0005).
+      **51/51 testes passando.** Frontend: Vitest + Testing Library, 17 testes em
+      `lib/utils`, `CategoryForm`, `ProductForm` e `useRoles`. Um bug de produção real
+      foi encontrado e corrigido nesse processo: o `<input type="number" min="0">` do
+      formulário de produto bloqueava o submit via validação nativa do HTML5 ANTES do
+      Zod rodar — silenciosamente, sem nenhuma mensagem de erro (`noValidate`
+      adicionado ao formulário). **17/17 testes passando.**
+
 ### Pendente
 
 | # | Bloco | Status |
@@ -114,12 +128,39 @@ O escopo foi desenhado para 1–2 semanas e está sendo executado em ~1 dia.
 | 3 | Infrastructure + API (Mongo Driver, Controllers, Swagger, Serilog) | ✅ Feito |
 | 4 | Auth (Keycloak JWT + roles, back e front) | ✅ Feito |
 | 5 | Frontend (Next.js 14 — dashboard, CRUD, busca, filtro, paginação) | ✅ Feito |
-| 6 | Testes (xUnit + Vitest) | ⬜ Pendente |
+| 6 | Testes (xUnit + Vitest) | ✅ Feito |
 | 7 | Entrega (README, ADRs, Postman, vídeo) | ⬜ Pendente |
 
-**Próximo passo imediato:** aguardando aprovação para o Bloco 6 (Testes: xUnit no
-Domain/Application/Handlers, testes de integração nos endpoints principais, Vitest em
-componentes-chave do front).
+**Próximo passo imediato:** aguardando aprovação para o Bloco 7 (Entrega: README,
+Postman, revisão final, teste do zero, vídeo).
+
+### Notas técnicas do Bloco 6 (para não redescobrir)
+
+- **Bug de produção real encontrado pelos testes**: `<input type="number" min="0">`
+  faz o navegador (e o jsdom nos testes) bloquear o evento `submit` nativamente quando o
+  valor está fora do intervalo — o formulário nunca chega a chamar `handleSubmit` do
+  RHF, então nenhum erro do Zod aparece. Isso significava que, em produção, um usuário
+  digitando um preço negativo no formulário de produto via alguns navegadores/fluxos
+  poderia ver o formulário simplesmente "não fazer nada" ao clicar Salvar, sem
+  explicação. Corrigido com `noValidate` no `<form>` de `ProductForm` — o Zod já cobre
+  as mesmas regras com mensagem melhor. **Isso não apareceu nos testes manuais dos
+  Blocos 4/5 porque eu não cheguei a digitar um preço negativo pela UI.**
+- **Testes de integração usam MongoDB real via Testcontainers**, não mock nem banco em
+  memória — sobem um container `mongo:7` por execução (precisa de Docker rodando).
+  Autenticação é a única coisa trocada por um fake (`TestAuthHandler`, lê
+  `Authorization: Bearer Admin,Manager` direto como roles) — ver ADR 0005.
+- **As 3 classes de teste de integração compartilham UM container** via
+  `[Collection("Integration")]` — cada `IClassFixture` isolado subiria seu próprio
+  Mongo em paralelo, e a corrida entre eles quebrava o boot da API nos testes
+  (`InvalidOperationException: The entry point exited without ever building an IHost`).
+- **`Category`/`Product` nascem com `Id` vazio em testes de unidade** — o Id só é
+  preenchido de verdade pelo driver do Mongo na hora de inserir
+  (`StringObjectIdGenerator`, ver `BsonConfiguration.cs`). Testes de Application usam um
+  helper de reflection (`EntityIdTestHelper.WithId(...)`) pra simular "já foi salva".
+- **FluentAssertions fixado em 6.12.1** — mesma razão do AutoMapper/MediatR (ADR 0001):
+  virou produto comercial a partir da v8.
+- **`npm run test` roda Vitest uma vez** (`vitest run`), não em modo watch — para modo
+  watch durante desenvolvimento, use `npx vitest` direto.
 
 ### Notas técnicas do Bloco 5 (para não redescobrir)
 
@@ -523,4 +564,5 @@ Preencher ao fim de cada bloco. Ajuda a próxima ferramenta a saber onde parou e
 | 30/08 ~17h40 | Bloco 3 | `Hypesoft.Infrastructure` com MongoDB.Driver puro (ADR 0002 — provider EF Core Mongo descartado por limitação de LINQ), repositórios, índices, seed (4 categorias/13 produtos) e health check real do Mongo. `Hypesoft.API` com Controllers REST, Swagger (+security scheme Bearer), Serilog, middleware de erro global, correlationId, headers de segurança, CORS e rate limiting. `docker-compose.yml` ganhou o serviço `api` (Dockerfile multi-stage) e Nginx faz proxy real pra `/api/` e `/swagger/`. `docker compose down -v` + `up -d` do zero: 5/5 containers healthy, fluxo completo (CRUD, estoque, dashboard, bloqueio de exclusão de categoria em uso) validado via curl direto e via Nginx. | Autenticação ainda não ligada — todos os endpoints estão abertos, mas o Swagger já tem o scheme Bearer pronto. Próximo: Bloco 4 (Auth Keycloak: JWT no back com `[Authorize]` por role, login/logout e rotas protegidas no front), aguardando aprovação. |
 | 30/08 ~19h50 | Bloco 4 | Backend: JWT do Keycloak validado (`AuthenticationExtensions.cs`), roles mapeadas pra `ClaimTypes.Role`, `[Authorize]` por role em todos os controllers (leitura=qualquer role, escrita=Manager/Admin, exclusão=Admin). Client Keycloak virou confidencial (ADR 0003). Frontend: Next.js 14 + TypeScript + Tailwind scaffolded em `frontend/`, NextAuth (Auth.js v5) com provider Keycloak, `middleware.ts` protegendo rotas, páginas de login/logout. Dois bugs não-óbvios resolvidos e documentados (roles vindo só do access token, não do profile; `authorized` callback exigido pro middleware bloquear de verdade). Testado via browser real: login completo, roles corretas, logout, bloqueio de rota sem sessão. `docker compose down -v` + `up -d` do zero: 5/5 containers healthy, 401 sem token / 200 com token confirmados. | Frontend ainda roda via `npm run dev` local, não dockerizado (proposital — Bloco 5 constrói a UI de verdade e dockeriza tudo junto). Próximo: Bloco 5 (Frontend: dashboard, CRUD, busca, filtro, paginação, estoque baixo, visual ShopSense), aguardando aprovação. |
 | 30/08 ~23h50 | Bloco 5 | Dashboard (cards, gráfico Recharts, estoque baixo), CRUD completo de produtos/categorias (dialogs RHF+Zod), busca debounced, filtro por categoria, paginação, atualização de estoque separada, tudo com componentes estilo shadcn/ui (código próprio) + TanStack Query + sidebar escura (ShopSense). UI esconde ações por role (Manager cria/edita, só Admin exclui) espelhando o backend. Frontend dockerizado (`output: standalone`) e adicionado ao compose — bloco exigiu debugar a fundo por que o login parou de funcionar uma vez containerizado (Auth.js v5 não separa "endereço de busca" de "identidade do issuer" no discovery OIDC); resolvido com `KC_HOSTNAME`+`KC_HOSTNAME_BACKCHANNEL_DYNAMIC` no Keycloak e provider Keycloak manual (sem discovery) no NextAuth — ver ADR 0004. Testado via browser com 3 roles diferentes contra o stack 100% dockerizado, incluindo `down -v`+`up -d` do zero (6/6 containers healthy). | Testes automatizados ainda não escritos (nenhum xUnit, nenhum Vitest). Próximo: Bloco 6 (Testes), aguardando aprovação. |
+| 30/08 fim da noite | Bloco 6 | Backend: 3 projetos de teste (`Hypesoft.Domain.Tests`, `Hypesoft.Application.Tests`, `Hypesoft.API.IntegrationTests` com Testcontainers.MongoDb + TestAuthHandler fake — ver ADR 0005). 51/51 passando. Frontend: Vitest + Testing Library, 17 testes (utils, CategoryForm, ProductForm, useRoles). Os testes de ProductForm pegaram um bug de produção real: `<input type="number" min="0">` bloqueava o submit via validação nativa do HTML5 antes do Zod rodar, sem nenhum erro visível — corrigido com `noValidate`. Frontend rebuildado e redeployado no Docker com o fix. 17/17 passando. | Nenhuma pendência técnica conhecida nos 6 blocos obrigatórios. Próximo: Bloco 7 (Entrega — README, Postman, ADRs revisados, teste do zero, vídeo), aguardando aprovação. |
 | | | | |

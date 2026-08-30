@@ -69,7 +69,11 @@ export function ProductForm({ mode, categories, defaultValues, onSubmit, isSubmi
   const categoryId = watch("categoryId");
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
+    // noValidate: sem isso, a validação nativa do HTML5 (min="0" no preço e
+    // no estoque) bloqueia o evento de submit ANTES dele chegar no React —
+    // silenciosamente, sem nenhum erro visível. O Zod já cobre essas
+    // mesmas regras com uma mensagem melhor; a validação nativa só atrapalha.
+    <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
         <Label htmlFor="name">Nome</Label>
         <Input id="name" {...register("name")} aria-invalid={!!errors.name} />
