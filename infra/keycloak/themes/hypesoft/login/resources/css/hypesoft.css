@@ -219,3 +219,15 @@ a.hs-brand:focus-visible {
     text-align: center !important;
   }
 }
+
+/* ---------- Campo de senha ---------- */
+
+/* O PatternFly separa o botao "mostrar senha" do input com um border-left de
+   1px em rgb(38,41,45) — quase preto, vindo do tema padrao e nao dos nossos
+   tokens. Como o campo aqui e apenas sublinhado (nao tem caixa), essa linha
+   vertical cheia fica solta no meio do nada. Removida: o icone ja se anuncia
+   como botao pelo hover e pelo foco. */
+.pf-v5-c-input-group__item {
+  border-left: 0 !important;
+  border-right: 0 !important;
+}
