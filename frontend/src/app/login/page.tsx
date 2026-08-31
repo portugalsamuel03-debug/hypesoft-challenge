@@ -35,7 +35,13 @@ export default function LoginPage() {
             página inteira, então o conteúdo é centralizado. A partir de lg ela
             volta a ser a metade direita do split e o alinhamento à esquerda
             faz sentido de novo. */}
-        <Brand className="justify-center lg:justify-start" />
+        {/* Marca, conteúdo e rodapé compartilham a MESMA coluna `max-w-sm`.
+            Antes a marca ficava na borda do padding da seção enquanto o bloco era
+            centralizado pelo `mx-auto`, o que deixava 80px de desalinhamento
+            entre o logotipo e o botão "Entrar" em 1280px. */}
+        <div className="mx-auto w-full max-w-sm">
+          <Brand className="justify-center lg:justify-start" />
+        </div>
         <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-10 text-center sm:py-16 lg:text-left">
           <span className="mx-auto mb-6 flex h-12 w-12 items-center justify-center rounded-xl bg-accent text-primary lg:mx-0"><ShieldCheck aria-hidden="true" className="h-6 w-6" /></span>
           <h1 className="text-3xl font-semibold tracking-tight">Bem-vindo de volta.</h1>
@@ -51,7 +57,7 @@ export default function LoginPage() {
           </form>
           <p className="mt-5 text-center text-xs leading-relaxed text-muted-foreground">Você será redirecionado para a página segura<br className="hidden sm:block" /> de autenticação do Keycloak.</p>
         </div>
-        <p className="text-center text-xs text-muted-foreground">Projeto de demonstração · Desafio técnico Hypesoft</p>
+        <p className="mx-auto w-full max-w-sm text-center text-xs text-muted-foreground">Projeto de demonstração · Desafio técnico Hypesoft</p>
       </section>
     </main>
   );
