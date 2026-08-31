@@ -105,6 +105,29 @@ test("produtos: ordenação acontece no servidor, não só na página exibida", 
   expect(descending[0]).toBeGreaterThan(ascending[ascending.length - 1]);
 });
 
+test("sessão expirada leva ao login com aviso, em vez de erro genérico", async ({ page }) => {
+  await login(page, "User");
+
+  // Simula o token vencido interceptando a API com 401. O access token dura 2h
+  // e não há refresh (ADR 0007): antes desta correção, toda a tela mostrava
+  // "não foi possível carregar", como se a API estivesse fora do ar.
+  await page.route("http://localhost:5000/api/**", route => route.fulfill({
+    status: 401,
+    contentType: "application/json",
+    body: JSON.stringify({ message: "Unauthorized" }),
+  }));
+
+  await page.goto("/products");
+  await expect(page).toHaveURL(/\/login\?expired=1/);
+  await expect(page.getByText("Sua sessão expirou. Entre novamente para continuar.")).toBeVisible();
+
+  // A sessão local também precisa ter sido limpa: voltar a uma rota privada
+  // não pode reabrir a tela com a sessão morta.
+  await page.unroute("http://localhost:5000/api/**");
+  const session = await page.request.get("/api/auth/session");
+  expect((await session.json()) === null).toBe(true);
+});
+
 test("sair remove a sessão e volta a proteger as rotas", async ({ page }) => {
   await login(page, "User");
   // Leituras autenticadas não devem reemitir cookies: isso restaurava a sessão

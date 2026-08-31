@@ -4,7 +4,11 @@ import { signIn } from "@/auth";
 import { Brand } from "@/components/layout/brand";
 import { Button } from "@/components/ui/button";
 
-export default function LoginPage() {
+// A sessão expira em 2h e não há refresh (ADR 0007). Quando isso acontece, o
+// api-client traz o usuário para cá com ?expired=1 — sem o aviso, ele voltaria
+// ao login sem entender por quê, achando que perdeu o que estava fazendo.
+export default function LoginPage({ searchParams }: { searchParams: { expired?: string } }) {
+  const expired = searchParams.expired === "1";
   return (
     <main id="main-content" tabIndex={-1} className="grid min-h-dvh lg:grid-cols-2">
       <section className="relative hidden flex-col justify-between overflow-hidden bg-primary p-12 text-primary-foreground lg:flex xl:p-16">
@@ -44,6 +48,11 @@ export default function LoginPage() {
         </div>
         <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-10 text-center sm:py-16 lg:text-left">
           <span className="mx-auto mb-6 flex h-12 w-12 items-center justify-center rounded-xl bg-accent text-primary lg:mx-0"><ShieldCheck aria-hidden="true" className="h-6 w-6" /></span>
+          {expired && (
+            <p role="status" className="mb-4 rounded-lg border border-warning/30 bg-warning-muted px-3 py-2 text-xs font-medium text-warning">
+              Sua sessão expirou. Entre novamente para continuar.
+            </p>
+          )}
           <h1 className="text-3xl font-semibold tracking-tight">Bem-vindo de volta.</h1>
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground">Acesse seu workspace para gerenciar produtos, categorias e estoque.</p>
           <form className="mt-8" action={async () => {

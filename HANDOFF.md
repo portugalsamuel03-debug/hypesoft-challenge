@@ -574,6 +574,20 @@ atualizado junto. Commits locais, ainda sem push/integração à `main` nesta se
       (2 novos, incluindo `aria-sort`) **+ 8/8 E2E**, que cobrem a ordenação das
       duas tabelas migradas.
 
+- [x] **Sessão expirada leva ao login (31/08):** Samuel encontrou a tela de
+      Estoque com "Não foi possível carregar" e 401 em série no console. **Não era
+      regressão** — API saudável, token novo respondendo 200: a sessão dele tinha
+      passado das 2h do `accessTokenLifespan`, e o ADR 0007 registra que não há
+      refresh. O defeito real era o **tratamento**: toda chamada voltava 401 e a
+      UI mostrava erro genérico, como se a API estivesse fora. Agora o api-client
+      reconhece 401, limpa a sessão local e leva a `/login?expired=1`, onde há um
+      aviso explicando. Guarda contra concorrência (`signingOut`): a tela dispara
+      várias chamadas juntas e cada 401 iniciaria o seu próprio redirect. Não
+      passa pelo logout do Keycloak de propósito — o objetivo é reautenticar, não
+      encerrar o SSO. **Não implementa refresh**, que continua sendo decisão do
+      ADR 0007. **44/44 Vitest + 9/9 E2E**, com cenário novo que intercepta a API
+      com 401 e exige o aviso e a sessão nula.
+
 ### Pendente
 
 | # | Bloco | Status |
@@ -626,6 +640,7 @@ atualizado junto. Commits locais, ainda sem push/integração à `main` nesta se
 | 45 | Reposição de estoque exclusiva da página de Estoque | ✅ Feito — Produtos vira leitura; E2E movido |
 | 46 | Cores nas categorias, refletidas nas etiquetas | ✅ Feito — paleta fechada; 82/82 backend, 42/42 Vitest |
 | 47 | Ordenação no Estoque e cabeçalho ordenável compartilhado | ✅ Feito — 3 cópias viraram 1; 44/44 Vitest |
+| 48 | Sessão expirada leva ao login com aviso | ✅ Feito — 401 deixa de virar erro genérico; 9/9 E2E |
 
 **Próximo passo imediato:** integrar/publicar os commits de `codex/completion` no
 GitHub e gravar o **vídeo de 5–10 minutos** (gravação humana, nenhuma
@@ -1169,4 +1184,5 @@ Preencher ao fim de cada bloco. Ajuda a próxima ferramenta a saber onde parou e
 | 01/09 ~00h20 | Reposicao so em Estoque | Edicao de estoque removida de Produtos: badge virou leitura, dialogo e estado saíram, e o texto de ajuda passou a linkar para Estoque em vez de instruir um clique inexistente. Produtos fica com cadastro (com estoque inicial), edicao de nome/preco/categoria e leitura da quantidade. Cenario E2E de atualizacao de estoque movido para a pagina de Estoque, mantendo a verificacao de que o dashboard reflete a mudanca. 40/40 Vitest, 8/8 E2E. | Separacao de responsabilidade que fecha o raciocinio da tarefa 42: com os dois caminhos, a afordancia escondida continuava existindo e a pagina nova virava opcional. |
 | 01/09 ~01h40 | Cores nas categorias | Enum `CategoryColor` (paleta fechada de 8 cores) do Domain ate a UI: mapeamento Bson manual, DTOs, commands, controller, seed e `categoryColor` no ProductDto resolvido junto com o nome. Etiquetas coloridas em Produtos e Estoque, icone colorido em Categorias e seletor em radiogroup no formulario. `JsonStringEnumConverter` na API. 82/82 backend, 42/42 Vitest, 8/8 E2E. | Tres armadilhas encontradas: (1) enum serializava como numero, entao o front recebia `0` e caia na cor default sem erro; corrigido na API e nas opcoes do cliente de teste (15 testes quebraram ate centralizar em `HttpClientExtensions.Json`). (2) O `content` do tailwind.config listava pages/components/app e nao src/lib, onde a paleta ficou — as classes nunca eram geradas e as etiquetas saiam sem fundo, sem erro de build; glob trocado por `./src/**`. (3) Categorias ja gravadas nao tem o campo e caem no default do enum (Violet), por isso ele e o primeiro valor; as quatro do banco receberam cores distintas via API. Nenhum teste automatizado pegaria (1) ou (2): cor nao e verificada por eles. |
 | 01/09 ~02h30 | Ordenacao no Estoque | Colunas Produto, Categoria e Estoque ordenaveis na pagina de Estoque, no cliente (a pagina carrega a lista inteira, entao nao ha o risco que obrigou Produtos a ordenar no banco). Situacao ficou de fora por derivar da quantidade. `components/ui/sortable-head.tsx` extraido: as tres tabelas usavam copias quase identicas do mesmo cabecalho. 44/44 Vitest, 8/8 E2E. | O componente e generico na coluna, servindo tanto para ordenacao via API (Produtos) quanto em memoria (Estoque e dashboard). No teste do `aria-sort`, buscar o `columnheader` pelo nome falhou: o nome acessivel e computado de forma diferente no jsdom e no navegador — a assercao passou a ancorar no botao e subir ate o `th`. |
+| 01/09 ~03h10 | Sessao expirada | 401 do api-client passou a limpar a sessao local e redirecionar para `/login?expired=1`, com aviso na tela. Antes, o token vencido (2h, sem refresh — ADR 0007) fazia toda chamada falhar e a UI mostrava "nao foi possivel carregar", indistinguivel de API fora do ar. Guarda `signingOut` evita varios redirects concorrentes. 44/44 Vitest, 9/9 E2E com cenario que intercepta a API com 401. | Diagnostico antes de mexer: API saudavel, token novo com 200, token ausente com 401 — confirmando sessao expirada e nao regressao. A correcao trata o sintoma corretamente; implementar refresh continua fora de escopo pelo ADR 0007, que exige tratar a corrida com o logout. |
 | | | | |
