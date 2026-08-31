@@ -1,0 +1,168 @@
+/* Identidade Hypesoft para a tela de login do Keycloak.
+   Carregado DEPOIS do styles.css do tema keycloak.v2 (ver theme.properties),
+   entao aqui so ha sobrescrita de cor, tipografia e marca — nenhuma regra de
+   layout, foco ou acessibilidade do PatternFly e desfeita.
+
+   O keycloak.v2 injeta a classe .pf-v5-theme-dark no <html> quando o SISTEMA
+   do usuario esta em modo escuro. O app Hypesoft e claro-only, e o simbolo da
+   marca e violeta #7D00FF (invisivel sobre fundo violeta/escuro). Por isso as
+   regras abaixo nao dependem da ausencia daquela classe: elas fixam o tema
+   claro nos dois casos, para o login nunca divergir do app. */
+
+:root {
+  --hs-violet: #7D00FF;
+  --hs-violet-dark: #6a00da;
+  --hs-ink: #21202e;
+  --hs-muted: #6b6880;
+  --hs-border: #e7e5ef;
+  --hs-surface: #ffffff;
+}
+
+/* ---------- Fundo ---------- */
+
+html.login-pf,
+html.login-pf body#keycloak-bg {
+  background: #fafafc !important;
+}
+
+/* Halos violeta discretos, no mesmo espirito das formas do login do app. */
+html.login-pf body#keycloak-bg {
+  background-image:
+    radial-gradient(58rem 34rem at 12% -8%, rgba(125, 0, 255, 0.13), transparent 60%),
+    radial-gradient(46rem 30rem at 108% 108%, rgba(125, 0, 255, 0.10), transparent 62%) !important;
+  background-repeat: no-repeat !important;
+  color: var(--hs-ink) !important;
+}
+
+/* ---------- Marca no topo ---------- */
+
+/* A marca vem do realm, nao de CSS.
+   O template do Keycloak renderiza realm.displayNameHtml dentro deste wrapper.
+   Definimos ali o markup da marca (infra/keycloak/realm-export.json) e aqui so
+   estilizamos elementos reais — em vez de esconder o nome do realm e remontar
+   tudo com ::before/::after. Isso foi tentado primeiro e falhou: com font-size:0
+   o no de texto do realm ainda ocupava 24px, deixando um vao antes do ponto.
+   Usar o mecanismo proprio do Keycloak resolve na origem e ainda permite dar ao
+   ponto a cor da marca, como no componente Brand do app.
+   O tema pai aplica text-transform: uppercase no .pf-v5-c-brand, entao e
+   preciso desfazer explicitamente, senao sai "HYPESOFT.". */
+#kc-header-wrapper {
+  padding: 0 0 1.75rem !important;
+  text-align: center !important;
+  text-transform: none !important;
+  text-shadow: none !important;
+}
+
+.hs-brand {
+  display: inline-flex;
+  align-items: center;
+  font-size: 1.6rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-transform: none;
+  color: var(--hs-ink);
+}
+
+.hs-brand__mark {
+  width: 2.25rem;
+  height: 2rem;
+  margin-right: 0.6rem;
+  background: url("../img/hypesoft-symbol.svg") center / contain no-repeat;
+}
+
+.hs-brand__dot {
+  color: var(--hs-violet);
+}
+
+/* ---------- Cartao ---------- */
+
+.pf-v5-c-login__main {
+  background: var(--hs-surface) !important;
+  border: 1px solid var(--hs-border) !important;
+  border-radius: 1rem !important;
+  box-shadow: 0 1px 2px rgba(24, 20, 45, 0.04), 0 12px 32px -12px rgba(24, 20, 45, 0.16) !important;
+  overflow: hidden;
+}
+
+.pf-v5-c-login__main-header,
+.pf-v5-c-login__main-body,
+.pf-v5-c-login__main-footer {
+  background: transparent !important;
+}
+
+#kc-page-title {
+  color: var(--hs-ink) !important;
+  font-size: 1.35rem !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.01em;
+}
+
+.pf-v5-c-login__main-header-desc,
+#kc-login-help-text,
+.pf-v5-c-login__main-footer-band {
+  color: var(--hs-muted) !important;
+}
+
+/* ---------- Formulario ---------- */
+
+.pf-v5-c-form__label,
+.pf-v5-c-form__label-text {
+  color: var(--hs-ink) !important;
+  font-weight: 500 !important;
+}
+
+.pf-v5-c-form-control {
+  --pf-v5-c-form-control--BackgroundColor: var(--hs-surface);
+  --pf-v5-c-form-control--BorderTopColor: var(--hs-border);
+  --pf-v5-c-form-control--BorderRightColor: var(--hs-border);
+  --pf-v5-c-form-control--BorderBottomColor: var(--hs-border);
+  --pf-v5-c-form-control--BorderLeftColor: var(--hs-border);
+  /* O PatternFly v5 desenha a linha de foco num ::after do wrapper, nao na
+     borda do input — sao estes os tokens que valem. Sem eles a linha fica no
+     azul padrao do PatternFly (rgb(31,167,248)), destoando da marca. */
+  --pf-v5-c-form-control--after--BorderBottomColor: var(--hs-border);
+  --pf-v5-c-form-control--hover--after--BorderBottomColor: var(--hs-violet);
+  --pf-v5-c-form-control--focus--after--BorderBottomColor: var(--hs-violet);
+  --pf-v5-c-form-control--m-expanded--after--BorderBottomColor: var(--hs-violet);
+  border-radius: 0.625rem !important;
+  color: var(--hs-ink) !important;
+}
+
+/* O token --pf-...--focus--BorderBottomColor sozinho nao pega: o PatternFly v5
+   resolve a borda de foco por regra propria. Fixamos a cor explicitamente. */
+.pf-v5-c-form-control:focus-within {
+  border-bottom-color: var(--hs-violet) !important;
+  outline: 2px solid rgba(125, 0, 255, 0.35) !important;
+  outline-offset: 1px;
+}
+
+/* ---------- Botao primario ---------- */
+
+.pf-v5-c-button.pf-m-primary,
+#kc-login {
+  --pf-v5-c-button--m-primary--BackgroundColor: var(--hs-violet);
+  --pf-v5-c-button--m-primary--hover--BackgroundColor: var(--hs-violet-dark);
+  --pf-v5-c-button--m-primary--focus--BackgroundColor: var(--hs-violet-dark);
+  --pf-v5-c-button--m-primary--active--BackgroundColor: var(--hs-violet-dark);
+  background-color: var(--hs-violet) !important;
+  color: #fff !important;
+  border-radius: 0.625rem !important;
+  font-weight: 600 !important;
+  padding-block: 0.7rem !important;
+}
+
+.pf-v5-c-button.pf-m-primary:hover,
+#kc-login:hover {
+  background-color: var(--hs-violet-dark) !important;
+}
+
+.pf-v5-c-button.pf-m-link,
+a {
+  color: var(--hs-violet) !important;
+}
+
+/* Botao "mostrar senha": neutro, para nao competir com o primario. */
+.pf-v5-c-button.pf-m-control {
+  color: var(--hs-muted) !important;
+  background: transparent !important;
+}

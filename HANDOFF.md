@@ -241,6 +241,19 @@ atualizado junto. Commits locais, ainda sem push/integração à `main` nesta se
       Nenhuma classe de produção permanece em 0%. Só arquivos de teste; zero
       alteração em código de produção.
 
+- [x] **Tema Hypesoft no Keycloak (31/08):** a tela de login deixou de ser o
+      padrão cinza-escuro com botão azul. Tema `infra/keycloak/themes/hypesoft`
+      herdando `keycloak.v2` (PatternFly v5 do KC 26) e sobrescrevendo apenas
+      `styles` — as ~80 propriedades `kcXxxClass` do pai são preservadas, então
+      marcação, layout e acessibilidade ficam intactos. Fundo claro com halos
+      violeta, cartão branco, botão e foco em `#7D00FF`, símbolo + wordmark +
+      ponto violeta iguais ao componente `Brand` do app. O `keycloak.v2` aplica
+      `pf-v5-theme-dark` conforme o sistema do usuário; o tema fixa o visual claro
+      nos dois casos, porque o símbolo da marca é violeta e some em fundo escuro.
+      **7/7 E2E com login real (Manager, User, Admin) passando** contra o Keycloak
+      tematizado; mobile 375px sem overflow. Não altera realm roles, client, fluxo
+      OIDC nem o ADR 0007.
+
 ### Pendente
 
 | # | Bloco | Status |
@@ -263,6 +276,7 @@ atualizado junto. Commits locais, ainda sem push/integração à `main` nesta se
 | 15 | Correção: menu hamburger sempre à esquerda ao trocar de página | ✅ Feito — ordem fixa menu → marca; 25/25 Vitest + 7/7 E2E |
 | 16 | Diferenciais: compressão de responses (gzip no Nginx) | ✅ Feito — -78% no payload, `Vary` correto |
 | 17 | Diferenciais: integração de todos os endpoints + cobertura | ✅ Feito — 74/74 testes, 90,39% de linhas |
+| 18 | Identidade visual: tema de login do Keycloak | ✅ Feito — marca e violeta no Keycloak; 7/7 E2E |
 
 **Próximo passo imediato:** integrar/publicar os commits de `codex/completion` no
 GitHub e gravar o **vídeo de 5–10 minutos** (gravação humana, nenhuma
@@ -778,4 +792,5 @@ Preencher ao fim de cada bloco. Ajuda a próxima ferramenta a saber onde parou e
 | 31/08 ~08h52 | Correção do menu mobile à esquerda | Linha mobile do cabeçalho compartilhado agora renderiza menu hamburger antes da marca, sem `justify-between`; o botão permanece à esquerda ao trocar entre Dashboard, Produtos e Categorias. 25/25 Vitest, TypeScript e lint aprovados; 7/7 E2E completos contra o stack real (6/6 containers healthy). | Nenhuma mudança em drawer, rotas, autenticação, API ou permissões. Screenshot integrado indisponível; posição conferida por DOM e regressão E2E. Publicação dos commits e vídeo humano continuam pendentes; demais extras não selecionados. |
 | 31/08 ~09h10 | Diferenciais: gzip | Auditoria do README oficial revelou que "Diferenciais" é uma seção separada de "Pontos Extras (Opcionais)" e que CLAUDE.md/HANDOFF fundiram as duas, tratando itens não-opcionais como extras. Primeiro item fechado: compressão de responses no Nginx (`gzip_proxied any` + `gzip_vary on`) para JSON/problem+json/CSS/JS/XML/SVG. Validado com `nginx -t` e medição real via proxy: 4009 → 885 bytes (-78%), conteúdo idêntico ao não-comprimido. | Cobertura backend medida em 87,51% (acima dos 85% exigidos em Diferenciais, onde o item realmente está — não em Pontos Extras). Lacunas remanescentes de Diferenciais: métricas customizadas, monitoring de performance, health check do Keycloak, integração de todos os endpoints, testes de mutação, Redis, lazy loading e exemplos no Swagger. |
 | 31/08 ~09h25 | Diferenciais: GetById e validators | 15 testes novos: handlers `GetProductById`/`GetCategoryById` (achado e null), validators de exclusão (id válido, vazio, whitespace) e integração real dos dois endpoints `/{id}` (200, 404 com ObjectId inexistente, 401 sem token). Fecha "Testes de integração para todos os endpoints". 74/74 backend, cobertura 87,51% → 90,39%, branches 55% → 61,7%, Application 90,4% → 96,8%. | Somente arquivos de teste — nenhuma linha de produção alterada. Nenhuma classe de produção em 0%. `Money.ToString("C")` deixado sem teste de propósito: o formato depende da cultura do processo e a API não define `InvariantGlobalization`, então um literal seria frágil entre máquinas. |
+| 31/08 ~09h55 | Tema Hypesoft no Keycloak | Tema de login proprio herdando `keycloak.v2`, sobrescrevendo so `styles`. Marca vinda de `realm.displayNameHtml` (mecanismo do proprio Keycloak) e estilizada por classes reais — a tentativa anterior de esconder o nome do realm com `font-size:0` e remontar via `::before`/`::after` falhou: o no de texto continuava ocupando 24px. Assets movidos para `login/resources/` (fora dali o Keycloak devolve 404). Tokens `--pf-v5-c-form-control--*--after--BorderBottomColor` sobrescritos: a linha de foco do PatternFly e desenhada num `::after` do wrapper, nao na borda do input. 7/7 E2E com login real nas tres roles; 375px sem overflow. | Volume `./infra/keycloak/themes` montado em `/opt/keycloak/themes` — seguro porque a pasta nativa so contem um README (os temas embutidos vivem dentro do jar). Realm recriado com `--force-recreate` para reimportar `loginTheme`. Tela do Keycloak segue em ingles: localizar exigiria habilitar i18n no realm e nao foi feito nesta tarefa. |
 | | | | |
