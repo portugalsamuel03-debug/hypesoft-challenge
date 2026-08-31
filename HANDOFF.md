@@ -32,7 +32,7 @@ O escopo foi desenhado para 1–2 semanas e está sendo executado em ~1 dia.
 
 ## 2. Estado atual
 
-**Última atualização:** 31/08/2026, ~08h18
+**Última atualização:** 31/08/2026, ~08h34
 
 **Git da retomada:** branch `codex/completion`; um commit por tarefa com este HANDOFF
 atualizado junto. Commits locais, ainda sem push/integração à `main` nesta sessão.
@@ -191,6 +191,16 @@ atualizado junto. Commits locais, ainda sem push/integração à `main` nesta se
       segue **20/20**, TypeScript/lint/build aprovados. A tentativa intermediária de
       POST nativo não resolveu a corrida e foi descartada, incluindo seu teste.
 
+- [x] **Dashboard — filtros e ordenação (31/08):** tabela de estoque baixo extraída
+      para `LowStockTable`, com busca por nome sem distinção de acentos, filtro por
+      categoria, contador e limpeza. Produto/categoria/estoque alternam crescente e
+      decrescente, com `aria-sort`; padrão prioriza menor estoque. No mobile, categoria
+      abaixo do produto e seletor com as seis ordenações. Filtros locais sobre a lista
+      completa do dashboard, sem requisições extras nem mutação do cache. Categoria
+      selecionada continua limpável se sua última linha desaparecer após reposição.
+      **25/25 Vitest**, TypeScript/lint/build Docker e novo E2E de filtros/ordenação
+      desktop + 320px passando. Conferência visual desktop e console sem erros.
+
 ### Pendente
 
 | # | Bloco | Status |
@@ -208,8 +218,11 @@ atualizado junto. Commits locais, ainda sem push/integração à `main` nesta se
 | 10 | Extra: documentação C4 | ✅ Feito — contexto, containers, componentes |
 | 11 | Extra: testes E2E Playwright | ✅ Feito — 6/6 com serviços reais |
 | 12 | Frontend: identidade visual Hypesoft + composição ShopSense | ✅ Feito — login, navegação, dashboard e catálogo; 20/20 + 6/6 |
+| 13 | Dashboard: filtros e ordenação da tabela de estoque baixo | ✅ Feito — 25/25 Vitest + novo E2E desktop/mobile |
+| 14 | Refinamento do cabeçalho mobile solicitado por Samuel | 🟡 Próxima tarefa — separar marca/menu e identificação/saída |
 
-**Próximo passo imediato:** integrar/publicar os commits de `codex/completion` no
+**Próximo passo imediato:** concluir o refinamento do cabeçalho mobile (linha 14),
+depois integrar/publicar os commits de `codex/completion` no
 GitHub e gravar o **vídeo de 5–10 minutos** (gravação humana, nenhuma
 IA grava por você) — roteiro sugerido: demo rápida do CRUD/dashboard logado como Admin,
 troca pra Manager/User mostrando os botões sumindo por role, um `docker compose down -v`
@@ -716,4 +729,5 @@ Preencher ao fim de cada bloco. Ajuda a próxima ferramenta a saber onde parou e
 | 31/08 ~07h15 | Extra C4 | Documentação C4 em Mermaid: contexto, aplicações/armazenamento e componentes da API; fluxos HTTP/OAuth/CQRS/cache, implantação e limites. Conferida contra código, Compose e Nginx. Corrigida a seta no README: navegador chama API diretamente. | Nenhuma alteração de runtime. Próximo extra: E2E Playwright. Vídeo continua pendente. |
 | 31/08 ~07h27 | Extra E2E + verificação final | Playwright 1.62.1/Chromium: seis cenários reais (rotas privadas, Manager/User, saída da sessão, CRUD Admin/estoque/dashboard, mobile/paisagem/desktop). Dados únicos com cleanup por ID; relatórios fora do Git/Docker. 6/6 E2E e 20/20 Vitest, TypeScript, build Docker final e 6/6 healthy. Frontend/health/Swagger direto e Nginx com 200. Cache hits locais: 30/5/4ms em produtos/categorias/dashboard. README e guia E2E atualizados. | Obrigatórios de código + extras C4/E2E concluídos. Restam vídeo humano e publicar/integrar os commits locais de codex/completion. Demais extras não selecionados; avisos antigos da stack mantidos. |
 | 31/08 ~08h18 | Frontend: identidade Hypesoft | Sidebar branca, símbolo SVG original local (#7D00FF), Geist aplicada, novo login do app, header/drawer, cards, tabelas, filtros e formulários. Dashboard com distribuição por categoria e proporção real de estoque regular. Estados de erro/retry e acessibilidade. Regressão encontrou corrida no logout, corrigida com consultas de sessão sem renovação de cookies (ADR 0007), mantendo signOut/CSRF/OIDC. 20/20 Vitest, 12/12 repetições do logout + 6/6 E2E, TypeScript/lint/build Docker; browser desktop/mobile sem overflow e sem erros no console. README e origem do asset documentados. | Sem novas dependências, serviços ou mudanças na API .NET/provider OIDC. Cookie com validade fixa desde o login; sem logout SSO global/refresh de token. Tema externo do Keycloak e confirmações nativas de exclusão mantidos. Publicação dos commits e vídeo humano pendentes; demais extras ainda não selecionados. |
+| 31/08 ~08h34 | Dashboard: filtros e ordenação | Busca por nome sem distinção de acentos, categoria, contador, limpar filtros e ordenação bidirecional nas três colunas. Menor estoque primeiro; mobile com categoria sob o nome e seletor de ordenação. Opera sobre a lista completa já carregada, sem alterar o cache. 25/25 Vitest, TypeScript/lint/build Docker e novo E2E desktop/320px passando; inspeção visual desktop e console sem erros. Guia E2E atualizado. | Nenhuma mudança na API ou autenticação. Próximo: composição do cabeçalho mobile e regressão E2E completa. Publicação dos commits e vídeo humano continuam pendentes. |
 | | | | |

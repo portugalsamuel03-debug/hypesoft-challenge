@@ -36,6 +36,7 @@ Unix. Em Linux sem dependências de navegador, use `npx playwright install --wit
 | desktop | Login Manager e ações de criação sem exclusão |
 | desktop | Login User com interface somente de leitura |
 | desktop | Sair encerra a sessão do app e volta a proteger rotas |
+| desktop | Dashboard: busca + categoria, estado vazio, limpeza e ordenação de estoque; seletor de ordenação por categoria em 320px |
 | desktop | Admin cria categoria/produto, busca, atualiza estoque, confere estoque baixo no dashboard, edita produto/categoria e exclui ambos |
 | mobile | Navegação em 320/390px, formulário em paisagem, validação visível, Escape/foco, transição para desktop e ausência de overflow da página |
 

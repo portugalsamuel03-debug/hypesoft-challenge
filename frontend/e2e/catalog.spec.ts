@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
-import { login, navigate } from "./helpers";
+import { expectNoPageOverflow, login, navigate } from "./helpers";
 
 test("rotas privadas redirecionam usuários sem sessão", async ({ page }) => {
   await page.goto("/products");
@@ -39,6 +39,43 @@ test("sair remove a sessão e volta a proteger as rotas", async ({ page }) => {
   expect((await session.json()) === null).toBe(true);
   await page.goto("/categories");
   await expect(page).toHaveURL(/\/login(?:\?|$)/);
+});
+
+test("dashboard: filtros combinados e ordenação no desktop e mobile", async ({ page }) => {
+  await login(page, "User");
+  const table = page.getByRole("table", { name: "Produtos com estoque baixo" });
+  const rows = table.locator("tbody tr");
+  await expect(rows.first()).toBeVisible();
+  const total = await rows.count();
+  const stocks = () => rows.evaluateAll(items => items.map(row => Number.parseInt(row.lastElementChild!.textContent!, 10)));
+  const initialStocks = await stocks();
+  expect(initialStocks).toEqual([...initialStocks].sort((a, b) => a - b));
+  await table.getByRole("button", { name: "Ordenar por estoque" }).click();
+  expect(await stocks()).toEqual([...initialStocks].sort((a, b) => b - a));
+
+  const firstCells = rows.first().getByRole("cell");
+  const name = (await firstCells.nth(0).innerText()).trim();
+  const category = (await firstCells.nth(1).innerText()).trim();
+  await page.getByRole("combobox", { name: "Filtrar estoque baixo por categoria" }).click();
+  await page.getByRole("option", { name: category, exact: true }).click();
+  const search = page.getByRole("textbox", { name: "Buscar produtos com estoque baixo" });
+  await search.fill(name);
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first().getByRole("cell").nth(1)).toHaveText(category);
+  await search.fill(`${name} inexistente`);
+  await expect(page.getByText("Nenhum produto encontrado com esses filtros.")).toBeVisible();
+  await page.getByRole("button", { name: "Limpar filtros" }).click();
+  await expect(rows).toHaveCount(total);
+  expect(await stocks()).toEqual([...initialStocks].sort((a, b) => b - a));
+
+  await page.setViewportSize({ width: 320, height: 844 });
+  const sort = page.getByRole("combobox", { name: "Ordenar estoque baixo" });
+  await expect(sort).toHaveText("Estoque: maior primeiro");
+  await sort.click();
+  await page.getByRole("option", { name: "Categoria: Z–A", exact: true }).click();
+  const categories = await rows.evaluateAll(items => items.map(row => row.children[1].textContent!.trim()));
+  expect(categories).toEqual([...categories].sort((a, b) => b.localeCompare(a, "pt-BR", { sensitivity: "base", numeric: true })));
+  await expectNoPageOverflow(page);
 });
 
 test("Admin: CRUD, busca, estoque e dashboard refletem as alterações", async ({ page }) => {
