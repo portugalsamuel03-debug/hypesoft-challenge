@@ -268,9 +268,9 @@ entender a razão.
 
 ## O que ficou de fora
 
-Deliberadamente não implementados neste escopo, com o motivo. Os primeiros estão
-em **"Pontos Extras (Opcionais)"** do desafio; os dois últimos são de
-**"Diferenciais"** e ficaram de fora conscientemente:
+Deliberadamente não implementados neste escopo, com o motivo de cada um. Os
+primeiros constam de **"Pontos Extras (Opcionais)"** do desafio; os dois últimos
+são da seção **"Diferenciais"**:
 
 | Item | Por quê |
 |---|---|
