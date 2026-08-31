@@ -81,8 +81,18 @@ public static class ServiceCollectionExtensions
 
     public static IServiceCollection AddApiHealthChecks(this IServiceCollection services)
     {
+        // Timeout curto de propósito: um health check que trava é pior que um
+        // que falha — o orquestrador ficaria esperando em vez de saber o estado.
+        services.AddHttpClient(KeycloakHealthCheck.HttpClientName, client =>
+            client.Timeout = TimeSpan.FromSeconds(5));
+
+        // A tag "ready" separa dependências externas de "o processo está vivo":
+        // /health/live não roda check nenhum (liveness = o processo responde) e
+        // /health/ready roda os dois. Sem essa separação, uma queda do Mongo ou
+        // do Keycloak faria o orquestrador concluir que o processo morreu.
         services.AddHealthChecks()
-            .AddCheck<MongoHealthCheck>("mongodb");
+            .AddCheck<MongoHealthCheck>("mongodb", tags: ["ready"])
+            .AddCheck<KeycloakHealthCheck>("keycloak", tags: ["ready"]);
 
         return services;
     }

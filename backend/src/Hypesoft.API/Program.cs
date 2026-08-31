@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using FluentValidation;
 using Hypesoft.API.Caching;
 using Hypesoft.API.Extensions;
@@ -89,8 +90,15 @@ try
     app.UseOutputCache();
 
     app.MapControllers();
-    app.MapHealthChecks("/health/live");
-    app.MapHealthChecks("/health/ready");
+    // liveness = o processo responde; readiness = as dependencias respondem.
+    // Separados por tag pra que uma queda do Mongo ou do Keycloak nao seja lida
+    // pelo orquestrador como "o processo morreu, reinicie".
+    app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });
+    app.MapHealthChecks("/health/ready", new HealthCheckOptions
+    {
+        Predicate = check => check.Tags.Contains("ready"),
+        ResponseWriter = HealthCheckResponseWriter.WriteDetailedJson,
+    });
 
     app.Run();
 }
