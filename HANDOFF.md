@@ -142,14 +142,70 @@ O escopo foi desenhado para 1–2 semanas e está sendo executado em ~1 dia.
 | 4 | Auth (Keycloak JWT + roles, back e front) | ✅ Feito |
 | 5 | Frontend (Next.js 14 — dashboard, CRUD, busca, filtro, paginação) | ✅ Feito |
 | 6 | Testes (xUnit + Vitest) | ✅ Feito |
-| 7 | Entrega (README, ADRs, Postman, GitHub público, vídeo) | 🟡 Falta só o vídeo |
+| 7 | Entrega (README, ADRs, Postman, GitHub público, vídeo) | 🟡 Falta o vídeo + 2 itens abaixo |
 
-**Próximo passo imediato:** falta só o **vídeo de 5–10 minutos** (§13 dos entregáveis) —
-isso é gravação humana, nenhuma IA grava por você. Roteiro sugerido: demo rápida do
-CRUD/dashboard logado como Admin, troca pra Manager/User mostrando os botões
-sumindo por role, um `docker compose down -v` + `up -d` ao vivo pra provar que sobe do
-zero, e 2-3 minutos comentando as decisões técnicas mais interessantes (ADRs 0002, 0004
-são as que têm mais "história" pra contar). Depois disso, o desafio está 100% entregue.
+**Próximo passo imediato:** falta o **vídeo de 5–10 minutos** (gravação humana, nenhuma
+IA grava por você) — roteiro sugerido: demo rápida do CRUD/dashboard logado como Admin,
+troca pra Manager/User mostrando os botões sumindo por role, um `docker compose down -v`
++ `up -d` ao vivo pra provar que sobe do zero, e 2-3 minutos comentando as decisões
+técnicas mais interessantes (ADRs 0002, 0004 têm mais "história" pra contar).
+
+### ⚠️ Pendências para a próxima sessão/IA (revisão feita em 31/08 de madrugada,
+### comparando contra o README oficial do desafio — não estava neste HANDOFF antes)
+
+Revisitando https://github.com/hypesoftlabs/desafio-1 direto (não só o `CLAUDE.md`),
+achei **2 itens que são requisito obrigatório** ("Requisitos Técnicos" do README
+oficial, não "Pontos Extras") e ainda não foram feitos:
+
+1. **Cache para consultas frequentes** — não implementado em lugar nenhum. Está listado
+   em "Performance" nos requisitos técnicos E é um dos 5 critérios de nota de "Técnico
+   (60%)". Sugestão de solução rápida e de baixo risco: **Output Cache nativo do ASP.NET
+   Core** (`app.UseOutputCache()` + `.CacheOutput()`), não precisa de Redis — Redis é só a
+   versão "diferencial" disso, listada separadamente em "Pontos Extras". Endpoints candidatos:
+   `GET /api/products`, `GET /api/categories`, `GET /api/dashboard/summary` (com TTL curto,
+   tipo 30-60s, e cuidado pra não servir dado cacheado logo depois de uma mutação — ou
+   invalidar via tag no create/update/delete, ou aceitar uma janela curta de staleness).
+2. **Responsividade mobile** — o README oficial pede "Interface responsiva (desktop e
+   mobile)" explicitamente. Hoje, `frontend/src/components/layout/sidebar.tsx` tem a
+   classe `hidden ... md:flex`, ou seja, **em telas pequenas a sidebar inteira desaparece
+   e não existe nenhuma navegação alternativa** (sem hamburger menu, sem bottom nav) — é
+   um bug funcional, não só falta de polimento visual. Fix mínimo: pelo menos garantir
+   que a navegação continue acessível em mobile (um Sheet/Drawer do Radix já usado em
+   `dialog.tsx` serviria de referência de padrão).
+
+Confirmado com o usuário (Samuel) em 31/08: ele vai ajustar o visual da sidebar (cores,
+pra ficar mais parecido com a referência real do Dribbble — ver nota abaixo) por conta
+própria depois; os itens 1 e 2 acima ficaram como pendência técnica em aberto.
+
+**Nota sobre a referência visual**: a referência oficial
+(https://dribbble.com/shots/24351485-ShopSense-Sales-Dashboard — o outro link do README
+oficial, "ShopSense Dashboard - Product Page", está morto/404) tem sidebar **clara**
+(branca, ícones, sem fundo escuro) com acento roxo/índigo — não escura como o §7 do
+`CLAUDE.md` descreve. O que foi construído usa sidebar escura (navy). Funciona e é
+profissional, mas diverge da referência oficial nesse ponto. Samuel pretende ajustar
+isso por conta própria depois da entrega.
+
+### 📋 Extras pendentes (nenhum foi feito — "Pontos Extras (Opcionais)" do README oficial)
+
+- GraphQL (alternativa à REST API)
+- Real-time updates via SignalR/WebSockets
+- Exportação de relatórios em PDF
+- Internacionalização (i18n) básica
+- PWA com capacidades offline
+- Testes E2E (Playwright ou Cypress)
+- Cobertura de testes 85%+ no backend (via coverlet)
+- Redis como estratégia de cache avançada (distinto do item 1 acima, que é o requisito
+  básico — Redis é a versão "diferencial")
+- Documentação de arquitetura em C4 Model
+- Testes de mutação
+
+Já feitos e que TAMBÉM estavam nessa lista de extras do README oficial (não é preciso
+refazer): roles avançadas Admin/Manager/User no Keycloak, Docker multi-stage builds.
+
+Decisão registrada (conversa com Samuel em 31/08): dado o orçamento de sessão em ~90%
+do limite, **não tentar nenhum extra nesta sessão** — prioridade é o vídeo e fechar a
+entrega com o que já está pronto e testado. Extras ficam para uma sessão/IA separada,
+com este HANDOFF como fonte da verdade de contexto.
 
 ### Notas técnicas do Bloco 6 (para não redescobrir)
 
