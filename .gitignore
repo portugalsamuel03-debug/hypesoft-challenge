@@ -35,3 +35,11 @@ Thumbs.db
 
 # --- Mongo / data volumes (in case of bind mounts) ---
 infra/mongo/data/
+
+# Relatorios e traces do Playwright: podem conter tokens dos usuarios de teste.
+# O frontend/.gitignore ja cobre a pasta do app, mas ancorada nela (/test-results/).
+# Rodar a suite a partir da raiz do repositorio cria estas pastas aqui, fora
+# daquele alcance — aconteceu nesta sessao e o diretorio apareceu como nao
+# rastreado no git status.
+test-results/
+playwright-report/

@@ -434,6 +434,20 @@ atualizado junto. Commits locais, ainda sem push/integração à `main` nesta se
       centrada na seção) e o mobile continua centralizado (marca e título em 188px,
       centro da tela 187,5). **27/27 Vitest + 7/7 E2E**.
 
+- [x] **Logout integrado com o Keycloak — ADR 0008 (31/08):** Samuel notou que,
+      após sair, clicar em "Entrar" voltava direto ao dashboard sem pedir
+      credenciais. Causa: o `signOut` encerrava só a sessão do app; a sessão SSO
+      do Keycloak continuava viva. **É requisito obrigatório do desafio**
+      ("Logout integrado com Keycloak") e o ADR 0007 já registrava a lacuna como
+      não implementada. Implementado RP-Initiated Logout em três etapas:
+      `/api/logout` monta a URL do `end_session` enquanto a sessão existe →
+      `signOut` padrão limpa a sessão local → o navegador vai ao Keycloak, que
+      encerra o SSO e volta pro `/login`. Usa `id_token_hint`; sem ele o Keycloak
+      exibe página de confirmação. O `id_token` fica só no JWT do servidor.
+      ADR 0008 criado; ADR 0007 e README corrigidos, pois afirmavam que isso não
+      existia. **27/27 Vitest + 7/7 E2E**, com asserção nova exigindo que um novo
+      "Entrar" apresente o formulário do Keycloak.
+
 ### Pendente
 
 | # | Bloco | Status |
