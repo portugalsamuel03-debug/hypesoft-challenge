@@ -140,6 +140,17 @@ ambiente local — ver `.env.example`.
 
 ## Testes
 
+### Cache de consultas
+
+Produtos (lista e estoque baixo), categorias e resumo do dashboard usam **Output Cache
+em memória por 30 segundos**. Todas as consultas continuam autenticadas; filtros e
+paginação têm entradas separadas. Criar, editar, excluir ou atualizar estoque invalida
+as consultas imediatamente pelo pipeline MediatR. O cache é local a uma instância da
+API, com limite de 32 MiB; browsers/proxies recebem `private, no-store`.
+Detalhes e limitações na [ADR 0006](docs/adr/0006-authenticated-catalog-output-cache.md).
+
+### Executar a suíte
+
 ```bash
 # Backend (precisa de Docker rodando — os testes de integração sobem um MongoDB real)
 cd backend
@@ -151,8 +162,8 @@ npm install
 npm run test
 ```
 
-51 testes no backend (Domain, Application/Handlers, integração dos
-endpoints principais) e 17 no frontend (utils, formulários, hooks) — todos
+59 testes no backend (Domain, Application/Handlers, integração dos
+endpoints, cache, invalidação e autorização) e 17 no frontend (utils, formulários, hooks) — todos
 passando.
 
 ## Decisões técnicas (ADRs)
@@ -165,6 +176,7 @@ Decisões que fugiram do caminho óbvio, com o porquê, ficam registradas em
 - [0003 — Client Keycloak confidencial + NextAuth](docs/adr/0003-keycloak-confidential-client-nextauth.md)
 - [0004 — Provider Keycloak manual no NextAuth (sem discovery automático)](docs/adr/0004-nextauth-manual-oauth-endpoints.md)
 - [0005 — Testes de integração com Testcontainers + auth fake](docs/adr/0005-integration-tests-testcontainers.md)
+- [0006 — Output Cache autenticado em memória](docs/adr/0006-authenticated-catalog-output-cache.md)
 
 O [HANDOFF.md](HANDOFF.md) tem o histórico bloco a bloco do desenvolvimento,
 incluindo os problemas não-óbvios encontrados no caminho (e como foram
@@ -181,7 +193,7 @@ Deliberadamente não implementados neste escopo, com o motivo:
 | SignalR / WebSockets | Nenhuma funcionalidade do desafio precisa de atualização em tempo real. |
 | PWA | Fora do escopo funcional pedido; não há caso de uso offline aqui. |
 | i18n | Sistema interno, público único, um idioma. |
-| Redis | Cache não é necessário no volume de dados deste desafio (catálogo pequeno). |
+| Redis | O Output Cache em memória atende a instância única atual; Redis e invalidação distribuída fariam sentido ao escalar horizontalmente. |
 | Testes E2E (Playwright) | Os testes de integração (backend, com Mongo real) e o Vitest (frontend) já cobrem os fluxos principais; E2E completo ficaria redundante pro tempo disponível. |
 | Cobertura de 85% via coverlet | Prioridade foi cobrir as regras de negócio e os fluxos de autorização que mais importam, não perseguir um número. |
 

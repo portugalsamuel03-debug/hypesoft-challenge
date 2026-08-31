@@ -32,7 +32,7 @@ O escopo foi desenhado para 1–2 semanas e está sendo executado em ~1 dia.
 
 ## 2. Estado atual
 
-**Última atualização:** 30/08/2026, ~madrugada de segunda
+**Última atualização:** 31/08/2026, ~07h05
 
 ### Concluído
 
@@ -133,6 +133,14 @@ O escopo foi desenhado para 1–2 semanas e está sendo executado em ~1 dia.
 
 ### Pendente
 
+- [x] **Complemento obrigatório — cache da API (31/08):** Output Cache nativo,
+      autenticado, por 30s em produtos/lista/estoque baixo, categorias e dashboard.
+      Chaves por URL/query/Origin e versão do catálogo; todos os comandos de escrita
+      invalidam as leituras após sucesso, inclusive leituras concorrentes. Auth e rate
+      limiting continuam antes do cache. Limite de 32 MiB, `private, no-store` no HTTP
+      e correlationId renovado. ADR 0006. **59/59 testes backend passando**, incluindo
+      oito novos cenários com Mongo real (hits, filtros, paginação, CORS, 401 e CRUD).
+
 | # | Bloco | Status |
 |---|-------|--------|
 | 0 | Setup do repo (`.gitignore`, `.env.example`, estrutura de pastas, `global.json`) | ✅ Feito |
@@ -142,7 +150,9 @@ O escopo foi desenhado para 1–2 semanas e está sendo executado em ~1 dia.
 | 4 | Auth (Keycloak JWT + roles, back e front) | ✅ Feito |
 | 5 | Frontend (Next.js 14 — dashboard, CRUD, busca, filtro, paginação) | ✅ Feito |
 | 6 | Testes (xUnit + Vitest) | ✅ Feito |
-| 7 | Entrega (README, ADRs, Postman, GitHub público, vídeo) | 🟡 Falta o vídeo + 2 itens abaixo |
+| 7 | Entrega (README, ADRs, Postman, GitHub público, vídeo) | 🟡 Falta o vídeo |
+| 8 | Cache de consultas frequentes na API | ✅ Feito — ADR 0006, 59/59 testes |
+| 9 | Responsividade e navegação mobile | 🟡 Próxima tarefa |
 
 **Próximo passo imediato:** falta o **vídeo de 5–10 minutos** (gravação humana, nenhuma
 IA grava por você) — roteiro sugerido: demo rápida do CRUD/dashboard logado como Admin,
@@ -154,17 +164,15 @@ técnicas mais interessantes (ADRs 0002, 0004 têm mais "história" pra contar).
 ### comparando contra o README oficial do desafio — não estava neste HANDOFF antes)
 
 Revisitando https://github.com/hypesoftlabs/desafio-1 direto (não só o `CLAUDE.md`),
-achei **2 itens que são requisito obrigatório** ("Requisitos Técnicos" do README
-oficial, não "Pontos Extras") e ainda não foram feitos:
+foram encontrados **2 itens que são requisito obrigatório** ("Requisitos Técnicos" do
+README oficial, não "Pontos Extras"). Situação atualizada em 31/08:
 
-1. **Cache para consultas frequentes** — não implementado em lugar nenhum. Está listado
-   em "Performance" nos requisitos técnicos E é um dos 5 critérios de nota de "Técnico
-   (60%)". Sugestão de solução rápida e de baixo risco: **Output Cache nativo do ASP.NET
-   Core** (`app.UseOutputCache()` + `.CacheOutput()`), não precisa de Redis — Redis é só a
-   versão "diferencial" disso, listada separadamente em "Pontos Extras". Endpoints candidatos:
-   `GET /api/products`, `GET /api/categories`, `GET /api/dashboard/summary` (com TTL curto,
-   tipo 30-60s, e cuidado pra não servir dado cacheado logo depois de uma mutação — ou
-   invalidar via tag no create/update/delete, ou aceitar uma janela curta de staleness).
+1. **Cache para consultas frequentes — CONCLUÍDO.** A API usa Output Cache nativo
+   nos endpoints acima descritos, TTL de 30s e invalidação por versão após escrita.
+   A versão evita repopulação obsoleta por uma leitura concorrente. A política deve
+   ser a MESMA instância singleton usada pelo behavior MediatR (registrada explicitamente
+   no `Program.cs`). O cache é local ao processo; múltiplas réplicas exigiriam estratégia
+   distribuída. O TanStack Query já existia no frontend; faltava o cache da API.
 2. **Responsividade mobile** — o README oficial pede "Interface responsiva (desktop e
    mobile)" explicitamente. Hoje, `frontend/src/components/layout/sidebar.tsx` tem a
    classe `hidden ... md:flex`, ou seja, **em telas pequenas a sidebar inteira desaparece
@@ -202,10 +210,15 @@ isso por conta própria depois da entrega.
 Já feitos e que TAMBÉM estavam nessa lista de extras do README oficial (não é preciso
 refazer): roles avançadas Admin/Manager/User no Keycloak, Docker multi-stage builds.
 
-Decisão registrada (conversa com Samuel em 31/08): dado o orçamento de sessão em ~90%
+Decisão da sessão anterior (conversa com Samuel em 31/08): dado o orçamento de sessão em ~90%
 do limite, **não tentar nenhum extra nesta sessão** — prioridade é o vídeo e fechar a
 entrega com o que já está pronto e testado. Extras ficam para uma sessão/IA separada,
 com este HANDOFF como fonte da verdade de contexto.
+
+**Autorização da sessão atual (31/08):** Samuel pediu os dois complementos obrigatórios
+e autorizou escolher extras úteis conforme o tempo disponível. Executar em tarefas
+separadas, sempre com §2 + log §13 no mesmo commit. A regra antiga de não começar extras
+nesta sessão não se aplica à retomada atual; a gravação do vídeo continua humana.
 
 ### Notas técnicas do Bloco 6 (para não redescobrir)
 
@@ -639,4 +652,5 @@ Preencher ao fim de cada bloco. Ajuda a próxima ferramenta a saber onde parou e
 | 30/08 ~23h50 | Bloco 5 | Dashboard (cards, gráfico Recharts, estoque baixo), CRUD completo de produtos/categorias (dialogs RHF+Zod), busca debounced, filtro por categoria, paginação, atualização de estoque separada, tudo com componentes estilo shadcn/ui (código próprio) + TanStack Query + sidebar escura (ShopSense). UI esconde ações por role (Manager cria/edita, só Admin exclui) espelhando o backend. Frontend dockerizado (`output: standalone`) e adicionado ao compose — bloco exigiu debugar a fundo por que o login parou de funcionar uma vez containerizado (Auth.js v5 não separa "endereço de busca" de "identidade do issuer" no discovery OIDC); resolvido com `KC_HOSTNAME`+`KC_HOSTNAME_BACKCHANNEL_DYNAMIC` no Keycloak e provider Keycloak manual (sem discovery) no NextAuth — ver ADR 0004. Testado via browser com 3 roles diferentes contra o stack 100% dockerizado, incluindo `down -v`+`up -d` do zero (6/6 containers healthy). | Testes automatizados ainda não escritos (nenhum xUnit, nenhum Vitest). Próximo: Bloco 6 (Testes), aguardando aprovação. |
 | 30/08 fim da noite | Bloco 6 | Backend: 3 projetos de teste (`Hypesoft.Domain.Tests`, `Hypesoft.Application.Tests`, `Hypesoft.API.IntegrationTests` com Testcontainers.MongoDb + TestAuthHandler fake — ver ADR 0005). 51/51 passando. Frontend: Vitest + Testing Library, 17 testes (utils, CategoryForm, ProductForm, useRoles). Os testes de ProductForm pegaram um bug de produção real: `<input type="number" min="0">` bloqueava o submit via validação nativa do HTML5 antes do Zod rodar, sem nenhum erro visível — corrigido com `noValidate`. Frontend rebuildado e redeployado no Docker com o fix. 17/17 passando. | Nenhuma pendência técnica conhecida nos 6 blocos obrigatórios. Próximo: Bloco 7 (Entrega — README, Postman, ADRs revisados, teste do zero, vídeo), aguardando aprovação. |
 | 30/08 madrugada de segunda | Bloco 7 | README.md completo (arquitetura, instalação, stack, testes, ADRs, o-que-ficou-de-fora). Collection + environment do Postman testados manualmente ponta a ponta. Teste do zero de verdade: clone numa pasta separada + `up -d --build`, 6/6 healthy, login e dashboard validados via browser sem nenhum ajuste manual. Repositório GitHub público criado (`gh repo create`) e push feito — branch renomeada `master`→`main` pra bater com o CLAUDE.md §12: https://github.com/portugalsamuel03-debug/hypesoft-challenge | Falta só o vídeo de 5–10 min (gravação humana). Depois disso o desafio está 100% entregue — nenhum bloco obrigatório pendente. |
+| 31/08 ~07h05 | Cache obrigatório | Output Cache autenticado em memória (30s, 32 MiB), variação por URL/query/Origin/versão, invalidação após todos os comandos de escrita, proteção contra repopulação concorrente e correlationId por request. ADR 0006 e README atualizados. 59/59 testes backend, incluindo oito novos cenários de cache. | Docker foi restabelecido após reinicialização do computador para ativar virtualização, sem apagar volumes. Próximo: mobile; depois selecionar extras. Vídeo pendente. |
 | | | | |

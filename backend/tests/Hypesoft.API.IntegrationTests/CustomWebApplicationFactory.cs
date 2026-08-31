@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.AspNetCore.RateLimiting;
 using Testcontainers.MongoDb;
 
 namespace Hypesoft.API.IntegrationTests;
@@ -31,6 +32,9 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>, IAsyn
 
         builder.ConfigureTestServices(services =>
         {
+            // A suíte faz mais de 100 requests no mesmo IP; o limite de produção
+            // não é o objeto destes testes funcionais e de cache.
+            services.PostConfigure<RateLimiterOptions>(options => options.GlobalLimiter = null);
             services.AddAuthentication(TestAuthHandler.SchemeName)
                 .AddScheme<AuthenticationSchemeOptions, TestAuthHandler>(TestAuthHandler.SchemeName, _ => { });
 

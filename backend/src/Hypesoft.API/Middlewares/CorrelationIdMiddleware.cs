@@ -16,7 +16,12 @@ public class CorrelationIdMiddleware(RequestDelegate next)
             : Guid.NewGuid().ToString();
 
         context.Items["CorrelationId"] = correlationId;
-        context.Response.Headers[HeaderName] = correlationId;
+        // Executa também em cache hits, depois que os headers armazenados são lidos.
+        context.Response.OnStarting(() =>
+        {
+            context.Response.Headers[HeaderName] = correlationId;
+            return Task.CompletedTask;
+        });
 
         using (LogContext.PushProperty("CorrelationId", correlationId))
         {

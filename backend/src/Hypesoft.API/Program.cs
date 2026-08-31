@@ -1,4 +1,5 @@
 using FluentValidation;
+using Hypesoft.API.Caching;
 using Hypesoft.API.Extensions;
 using Hypesoft.API.Middlewares;
 using Hypesoft.Application;
@@ -30,6 +31,7 @@ try
     {
         cfg.RegisterServicesFromAssembly(applicationAssembly);
         cfg.AddOpenBehavior(typeof(ValidationBehavior<,>));
+        cfg.AddOpenBehavior(typeof(InvalidateCatalogCacheBehavior<,>));
     });
     builder.Services.AddValidatorsFromAssembly(applicationAssembly);
     builder.Services.AddAutoMapper(typeof(MappingProfile).Assembly);
@@ -42,6 +44,16 @@ try
     builder.Services.AddApiRateLimiting();
     builder.Services.AddApiHealthChecks();
     builder.Services.AddKeycloakAuthentication(builder.Configuration);
+    var catalogCache = new CatalogCachePolicy();
+    builder.Services.AddSingleton(catalogCache);
+    builder.Services.AddOutputCache(options =>
+    {
+        options.SizeLimit = 32 * 1024 * 1024;
+        options.MaximumBodySize = 1024 * 1024;
+        // A política padrão ignora requests autenticados; esta é restrita ao catálogo.
+        // Compartilha a MESMA instância com o behavior de invalidação.
+        options.AddPolicy(CatalogCachePolicy.Name, catalogCache);
+    });
 
     var app = builder.Build();
 
@@ -74,6 +86,7 @@ try
 
     app.UseAuthentication();
     app.UseAuthorization();
+    app.UseOutputCache();
 
     app.MapControllers();
     app.MapHealthChecks("/health/live");

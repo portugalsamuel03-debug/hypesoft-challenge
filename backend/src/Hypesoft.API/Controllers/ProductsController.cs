@@ -1,9 +1,11 @@
+using Hypesoft.API.Caching;
 using Hypesoft.Application.Commands;
 using Hypesoft.Application.DTOs;
 using Hypesoft.Application.Queries;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.OutputCaching;
 
 namespace Hypesoft.API.Controllers;
 
@@ -22,6 +24,7 @@ public class ProductsController(IMediator mediator) : ControllerBase
 {
     /// <summary>Lista produtos paginados, com busca por nome e filtro por categoria.</summary>
     [HttpGet]
+    [OutputCache(PolicyName = CatalogCachePolicy.Name)]
     [ProducesResponseType(typeof(PagedResultDto<ProductDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<PagedResultDto<ProductDto>>> GetAll(
         [FromQuery] int page = 1,
@@ -36,6 +39,7 @@ public class ProductsController(IMediator mediator) : ControllerBase
 
     /// <summary>Produtos com estoque abaixo de 10 unidades.</summary>
     [HttpGet("low-stock")]
+    [OutputCache(PolicyName = CatalogCachePolicy.Name)]
     [ProducesResponseType(typeof(IReadOnlyList<ProductDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<ProductDto>>> GetLowStock(CancellationToken cancellationToken)
     {
