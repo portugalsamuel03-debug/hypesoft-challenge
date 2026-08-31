@@ -226,19 +226,38 @@ a.hs-brand:focus-visible {
    alinhar pela borda esquerda do input, senao a leitura de "qual rotulo
    pertence a qual campo" se perde. */
 @media (max-width: 768px) {
-  /* Marca e cartao centralizados JUNTOS, como um bloco unico.
-     Duas tentativas anteriores falharam e vale registrar por que:
-     1. Deixar no padrao do PatternFly encostava o bloco no topo e sobrava um
-        terco de tela vazio embaixo.
-     2. Fixar a marca no topo e centralizar so o cartao criava tres zonas
-        soltas — logo, vazio, cartao pendurado. O login do APP tem o mesmo vao
-        entre marca e conteudo, mas la existe um rodape ancorando a base; aqui
-        nao ha nada embaixo, entao o cartao fica orfao.
-     Centralizar o conjunto e o que se sustenta em qualquer altura de tela. A
-     marca fica mais baixa que no app, o que e uma diferenca pequena perto de
-     uma composicao que nao fecha. */
-  .pf-v5-c-login {
-    align-items: center !important;
+  /* Composicao em tres ancoras, igual ao login do app: marca no topo, cartao
+     centralizado no espaco restante e rodape ancorando a base.
+     Historico das tentativas, pra nao refazer:
+     1. Padrao do PatternFly: bloco encostado no topo, um terco de tela vazio.
+     2. Marca no topo + cartao centralizado, SEM rodape: logo orfao, vazio e
+        cartao pendurado. Faltava a ancora de baixo, que no app existe.
+     3. Marca + cartao centralizados juntos: fechava, mas descia a marca.
+     Com o rodape a marca volta ao topo e a composicao se sustenta. */
+  .pf-v5-c-login__container {
+    display: flex !important;
+    flex-direction: column !important;
+    min-height: 100%;
+  }
+
+  /* Margens automaticas absorvem a folga acima e abaixo do cartao em partes
+     iguais e empurram o ::after para a base. */
+  .pf-v5-c-login__main {
+    margin-top: auto !important;
+    margin-bottom: auto !important;
+  }
+
+  /* Mesmo texto do rodape do login do app. Escapes de 6 digitos em vez dos
+     caracteres acentuados: o Keycloak serve o CSS sem declarar charset, e o
+     escape nao depende disso. O nbsp (a0) logo apos o middot (b7) impede que
+     o espaco seguinte seja consumido como terminador do escape. */
+  .pf-v5-c-login__container::after {
+    content: "Projeto de demonstra\0000e7\0000e3o \0000b7\0000a0Desafio t\0000e9cnico Hypesoft";
+    display: block;
+    padding-top: 1.75rem;
+    text-align: center;
+    font-size: 0.75rem;
+    color: var(--hs-muted);
   }
 
   #kc-page-title {
