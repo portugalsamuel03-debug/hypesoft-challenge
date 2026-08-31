@@ -32,7 +32,7 @@ O escopo foi desenhado para 1–2 semanas e está sendo executado em ~1 dia.
 
 ## 2. Estado atual
 
-**Última atualização:** 31/08/2026, ~08h34
+**Última atualização:** 31/08/2026, ~08h42
 
 **Git da retomada:** branch `codex/completion`; um commit por tarefa com este HANDOFF
 atualizado junto. Commits locais, ainda sem push/integração à `main` nesta sessão.
@@ -201,6 +201,18 @@ atualizado junto. Commits locais, ainda sem push/integração à `main` nesta se
       **25/25 Vitest**, TypeScript/lint/build Docker e novo E2E de filtros/ordenação
       desktop + 320px passando. Conferência visual desktop e console sem erros.
 
+- [x] **Cabeçalho mobile — composição (31/08):** marca Hypesoft e botão do menu
+      na primeira linha; avatar, nome/roles e saída na segunda, com divisor e
+      alinhamento à esquerda. Botão "Sair" com texto no mobile e áreas de toque
+      de 44px; nome longo pode truncar, roles podem quebrar linha. Desktop mantém
+      breadcrumb, perfil à direita e saída por ícone. Sem mudar o drawer, o fluxo
+      de autenticação ou as permissões. **25/25 Vitest + 7/7 E2E completos**,
+      TypeScript/lint/build Docker aprovados; **6/6 serviços healthy**. DOM real
+      conferido em 320/390/1280px: sem overflow da página, controles sem sobreposição
+      e sem erros no console. A captura de screenshots do navegador integrado ficou
+      indisponível na conferência final; dimensões/DOM e E2E foram verificados.
+      README atualizado com as funcionalidades e contagens atuais de testes.
+
 ### Pendente
 
 | # | Bloco | Status |
@@ -216,13 +228,12 @@ atualizado junto. Commits locais, ainda sem push/integração à `main` nesta se
 | 8 | Cache de consultas frequentes na API | ✅ Feito — ADR 0006, 59/59 testes |
 | 9 | Responsividade e navegação mobile | ✅ Feito — 20/20 testes + browser |
 | 10 | Extra: documentação C4 | ✅ Feito — contexto, containers, componentes |
-| 11 | Extra: testes E2E Playwright | ✅ Feito — 6/6 com serviços reais |
+| 11 | Extra: testes E2E Playwright | ✅ Feito — 7/7 com serviços reais, incluindo filtros/ordenação |
 | 12 | Frontend: identidade visual Hypesoft + composição ShopSense | ✅ Feito — login, navegação, dashboard e catálogo; 20/20 + 6/6 |
 | 13 | Dashboard: filtros e ordenação da tabela de estoque baixo | ✅ Feito — 25/25 Vitest + novo E2E desktop/mobile |
-| 14 | Refinamento do cabeçalho mobile solicitado por Samuel | 🟡 Próxima tarefa — separar marca/menu e identificação/saída |
+| 14 | Refinamento do cabeçalho mobile solicitado por Samuel | ✅ Feito — marca/menu e identificação/saída separados; 25/25 + 7/7 |
 
-**Próximo passo imediato:** concluir o refinamento do cabeçalho mobile (linha 14),
-depois integrar/publicar os commits de `codex/completion` no
+**Próximo passo imediato:** integrar/publicar os commits de `codex/completion` no
 GitHub e gravar o **vídeo de 5–10 minutos** (gravação humana, nenhuma
 IA grava por você) — roteiro sugerido: demo rápida do CRUD/dashboard logado como Admin,
 troca pra Manager/User mostrando os botões sumindo por role, um `docker compose down -v`
@@ -251,6 +262,8 @@ Samuel inicialmente pretendia ajustar a sidebar por conta própria. Depois de fe
 os obrigatórios e discutir extras, autorizou nesta mesma sessão o redesign do frontend
 com a marca Hypesoft e o violeta do print enviado. Esse redesign também está concluído
 (linha 12 da tabela), sem começar os outros extras discutidos.
+Samuel também solicitou filtros/ordenação na tabela de estoque baixo e melhor
+composição do cabeçalho mobile; ambos concluídos nas linhas 13 e 14, em commits separados.
 
 **Nota sobre a referência visual**: a referência oficial
 (https://dribbble.com/shots/24351485-ShopSense-Sales-Dashboard — o outro link do README
@@ -267,7 +280,7 @@ vem de `https://www.hypesoft.com.br/icon.svg`, mantido sem alteração no projet
 - Exportação de relatórios em PDF
 - Internacionalização (i18n) básica
 - PWA com capacidades offline
-- [x] Testes E2E Playwright — seis cenários desktop/mobile (31/08)
+- [x] Testes E2E Playwright — sete cenários desktop/mobile, incluindo filtros/ordenação (31/08)
 - Cobertura de testes 85%+ no backend (via coverlet)
 - Redis como estratégia de cache avançada (distinto do item 1 acima, que é o requisito
   básico — Redis é a versão "diferencial")
@@ -730,4 +743,5 @@ Preencher ao fim de cada bloco. Ajuda a próxima ferramenta a saber onde parou e
 | 31/08 ~07h27 | Extra E2E + verificação final | Playwright 1.62.1/Chromium: seis cenários reais (rotas privadas, Manager/User, saída da sessão, CRUD Admin/estoque/dashboard, mobile/paisagem/desktop). Dados únicos com cleanup por ID; relatórios fora do Git/Docker. 6/6 E2E e 20/20 Vitest, TypeScript, build Docker final e 6/6 healthy. Frontend/health/Swagger direto e Nginx com 200. Cache hits locais: 30/5/4ms em produtos/categorias/dashboard. README e guia E2E atualizados. | Obrigatórios de código + extras C4/E2E concluídos. Restam vídeo humano e publicar/integrar os commits locais de codex/completion. Demais extras não selecionados; avisos antigos da stack mantidos. |
 | 31/08 ~08h18 | Frontend: identidade Hypesoft | Sidebar branca, símbolo SVG original local (#7D00FF), Geist aplicada, novo login do app, header/drawer, cards, tabelas, filtros e formulários. Dashboard com distribuição por categoria e proporção real de estoque regular. Estados de erro/retry e acessibilidade. Regressão encontrou corrida no logout, corrigida com consultas de sessão sem renovação de cookies (ADR 0007), mantendo signOut/CSRF/OIDC. 20/20 Vitest, 12/12 repetições do logout + 6/6 E2E, TypeScript/lint/build Docker; browser desktop/mobile sem overflow e sem erros no console. README e origem do asset documentados. | Sem novas dependências, serviços ou mudanças na API .NET/provider OIDC. Cookie com validade fixa desde o login; sem logout SSO global/refresh de token. Tema externo do Keycloak e confirmações nativas de exclusão mantidos. Publicação dos commits e vídeo humano pendentes; demais extras ainda não selecionados. |
 | 31/08 ~08h34 | Dashboard: filtros e ordenação | Busca por nome sem distinção de acentos, categoria, contador, limpar filtros e ordenação bidirecional nas três colunas. Menor estoque primeiro; mobile com categoria sob o nome e seletor de ordenação. Opera sobre a lista completa já carregada, sem alterar o cache. 25/25 Vitest, TypeScript/lint/build Docker e novo E2E desktop/320px passando; inspeção visual desktop e console sem erros. Guia E2E atualizado. | Nenhuma mudança na API ou autenticação. Próximo: composição do cabeçalho mobile e regressão E2E completa. Publicação dos commits e vídeo humano continuam pendentes. |
+| 31/08 ~08h42 | Cabeçalho mobile + regressão | Marca/menu na primeira linha; avatar, nome/roles e saída com texto na segunda. Separador, alinhamento e áreas de toque de 44px; desktop preservado. 25/25 Vitest + 7/7 E2E completos, TypeScript/lint/build Docker aprovados; 6/6 healthy. DOM e medidas em 320/390/1280px sem overflow ou sobreposição, console sem erros. README com recursos e contagens atuais. | Screenshot integrado indisponível na conferência final; layout conferido por DOM/medidas e regressão E2E. Sem mudanças no drawer, autenticação, API ou permissões. Publicação dos commits e vídeo humano pendentes; demais extras não selecionados. |
 | | | | |

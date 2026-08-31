@@ -137,8 +137,9 @@ ambiente local — ver `.env.example`.
 
 ## Funcionalidades
 
-- **Mobile** — menu lateral acessível, navegação por teclado, tabelas com rolagem
-  horizontal própria e formulários adaptados a telas pequenas e modo paisagem.
+- **Mobile** — cabeçalho com marca/menu e usuário/saída em linhas separadas, menu
+  lateral acessível, navegação por teclado, tabelas com rolagem horizontal própria
+  e formulários adaptados a telas pequenas e modo paisagem.
 - **Produtos** — CRUD completo (nome, descrição, preço, categoria, estoque),
   busca por nome, filtro por categoria, paginação.
 - **Categorias** — CRUD simples; exclusão é bloqueada (409) se a categoria
@@ -148,6 +149,8 @@ ambiente local — ver `.env.example`.
 - **Dashboard** — total de produtos, valor total em estoque
   (Σ preço × quantidade), lista de estoque baixo, gráfico de produtos por
   categoria e proporção de produtos com estoque regular (10 ou mais unidades).
+  Estoque baixo com busca, filtro por categoria e ordenação por produto/categoria/
+  quantidade; menor estoque primeiro por padrão e seletor de ordenação no mobile.
   Todos os indicadores usam os dados reais da API, sem séries históricas fictícias.
 - **Autenticação** — login via Keycloak, saída da sessão do app, rotas protegidas no
   frontend (middleware), autorização por role tanto na API
@@ -187,9 +190,10 @@ npm run test:e2e
 ```
 
 59 testes no backend (Domain, Application/Handlers, integração dos
-endpoints, cache, invalidação e autorização) e 20 no frontend (utils, formulários, hooks e navegação mobile) — todos
-passando. Há também **6 cenários E2E** (Chromium desktop/mobile) com Keycloak, API
-e Mongo reais, cobrindo login, permissões, saída da sessão, CRUD, estoque e mobile.
+endpoints, cache, invalidação e autorização) e 25 no frontend (utils, formulários,
+hooks, navegação mobile e filtros/ordenação do dashboard) — todos passando.
+Há também **7 cenários E2E** (Chromium desktop/mobile) com Keycloak, API e Mongo reais,
+cobrindo login, permissões, saída da sessão, CRUD, estoque, filtros/ordenação e mobile.
 Veja [como rodar e diagnosticar os E2E](docs/testing/e2e.md).
 
 ## Decisões técnicas (ADRs)
