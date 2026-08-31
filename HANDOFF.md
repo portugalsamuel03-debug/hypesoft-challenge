@@ -32,7 +32,7 @@ O escopo foi desenhado para 1–2 semanas e está sendo executado em ~1 dia.
 
 ## 2. Estado atual
 
-**Última atualização:** 31/08/2026, ~08h42
+**Última atualização:** 31/08/2026, ~08h52
 
 **Git da retomada:** branch `codex/completion`; um commit por tarefa com este HANDOFF
 atualizado junto. Commits locais, ainda sem push/integração à `main` nesta sessão.
@@ -213,6 +213,14 @@ atualizado junto. Commits locais, ainda sem push/integração à `main` nesta se
       indisponível na conferência final; dimensões/DOM e E2E foram verificados.
       README atualizado com as funcionalidades e contagens atuais de testes.
 
+- [x] **Correção do menu mobile à esquerda (31/08):** em todas as páginas, o botão
+      hamburger aparece antes da marca na primeira linha do cabeçalho, mantendo a
+      posição à esquerda ao navegar entre Dashboard, Produtos e Categorias. A causa
+      era o `justify-between` aplicado à linha compartilhada; a correção é somente
+      de composição, sem alterar drawer, rotas ou autenticação. **25/25 Vitest + 7/7
+      E2E completos**, TypeScript e lint aprovados; **6/6 serviços healthy** com o
+      frontend já rebuildado contendo a correção.
+
 ### Pendente
 
 | # | Bloco | Status |
@@ -232,6 +240,7 @@ atualizado junto. Commits locais, ainda sem push/integração à `main` nesta se
 | 12 | Frontend: identidade visual Hypesoft + composição ShopSense | ✅ Feito — login, navegação, dashboard e catálogo; 20/20 + 6/6 |
 | 13 | Dashboard: filtros e ordenação da tabela de estoque baixo | ✅ Feito — 25/25 Vitest + novo E2E desktop/mobile |
 | 14 | Refinamento do cabeçalho mobile solicitado por Samuel | ✅ Feito — marca/menu e identificação/saída separados; 25/25 + 7/7 |
+| 15 | Correção: menu hamburger sempre à esquerda ao trocar de página | ✅ Feito — ordem fixa menu → marca; 25/25 Vitest + 7/7 E2E |
 
 **Próximo passo imediato:** integrar/publicar os commits de `codex/completion` no
 GitHub e gravar o **vídeo de 5–10 minutos** (gravação humana, nenhuma
@@ -744,4 +753,5 @@ Preencher ao fim de cada bloco. Ajuda a próxima ferramenta a saber onde parou e
 | 31/08 ~08h18 | Frontend: identidade Hypesoft | Sidebar branca, símbolo SVG original local (#7D00FF), Geist aplicada, novo login do app, header/drawer, cards, tabelas, filtros e formulários. Dashboard com distribuição por categoria e proporção real de estoque regular. Estados de erro/retry e acessibilidade. Regressão encontrou corrida no logout, corrigida com consultas de sessão sem renovação de cookies (ADR 0007), mantendo signOut/CSRF/OIDC. 20/20 Vitest, 12/12 repetições do logout + 6/6 E2E, TypeScript/lint/build Docker; browser desktop/mobile sem overflow e sem erros no console. README e origem do asset documentados. | Sem novas dependências, serviços ou mudanças na API .NET/provider OIDC. Cookie com validade fixa desde o login; sem logout SSO global/refresh de token. Tema externo do Keycloak e confirmações nativas de exclusão mantidos. Publicação dos commits e vídeo humano pendentes; demais extras ainda não selecionados. |
 | 31/08 ~08h34 | Dashboard: filtros e ordenação | Busca por nome sem distinção de acentos, categoria, contador, limpar filtros e ordenação bidirecional nas três colunas. Menor estoque primeiro; mobile com categoria sob o nome e seletor de ordenação. Opera sobre a lista completa já carregada, sem alterar o cache. 25/25 Vitest, TypeScript/lint/build Docker e novo E2E desktop/320px passando; inspeção visual desktop e console sem erros. Guia E2E atualizado. | Nenhuma mudança na API ou autenticação. Próximo: composição do cabeçalho mobile e regressão E2E completa. Publicação dos commits e vídeo humano continuam pendentes. |
 | 31/08 ~08h42 | Cabeçalho mobile + regressão | Marca/menu na primeira linha; avatar, nome/roles e saída com texto na segunda. Separador, alinhamento e áreas de toque de 44px; desktop preservado. 25/25 Vitest + 7/7 E2E completos, TypeScript/lint/build Docker aprovados; 6/6 healthy. DOM e medidas em 320/390/1280px sem overflow ou sobreposição, console sem erros. README com recursos e contagens atuais. | Screenshot integrado indisponível na conferência final; layout conferido por DOM/medidas e regressão E2E. Sem mudanças no drawer, autenticação, API ou permissões. Publicação dos commits e vídeo humano pendentes; demais extras não selecionados. |
+| 31/08 ~08h52 | Correção do menu mobile à esquerda | Linha mobile do cabeçalho compartilhado agora renderiza menu hamburger antes da marca, sem `justify-between`; o botão permanece à esquerda ao trocar entre Dashboard, Produtos e Categorias. 25/25 Vitest, TypeScript e lint aprovados; 7/7 E2E completos contra o stack real (6/6 containers healthy). | Nenhuma mudança em drawer, rotas, autenticação, API ou permissões. Screenshot integrado indisponível; posição conferida por DOM e regressão E2E. Publicação dos commits e vídeo humano continuam pendentes; demais extras não selecionados. |
 | | | | |

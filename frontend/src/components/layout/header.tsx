@@ -21,9 +21,9 @@ export function Header({ userName, roles }: HeaderProps) {
 
   return (
     <header className="flex min-h-20 flex-col gap-3 border-b bg-card px-4 py-3 sm:px-6 md:flex-row md:items-center md:justify-between lg:px-8">
-      <div className="flex min-w-0 items-center justify-between gap-3 md:hidden">
-        <Brand className="gap-2.5 [&>img]:h-7 [&>img]:w-8 [&>span]:text-xl" />
+      <div className="flex min-w-0 items-center gap-3 md:hidden">
         <MobileNavigation />
+        <Brand className="gap-2.5 [&>img]:h-7 [&>img]:w-8 [&>span]:text-xl" />
       </div>
       <div className="hidden items-center gap-3 text-xs text-muted-foreground md:flex">
         <span>Workspace</span><ChevronRight aria-hidden="true" className="h-3 w-3" />
