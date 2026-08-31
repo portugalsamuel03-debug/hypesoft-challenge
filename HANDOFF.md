@@ -600,6 +600,18 @@ atualizado junto. Commits locais, ainda sem push/integração à `main` nesta se
       desce ao banco enquanto Estoque ordena em memória, e o ciclo de vida da
       sessão. Um link de ADR quebrado foi encontrado na conferência e corrigido.
 
+- [x] **Logout com token vencido (31/08):** Samuel tentou sair e caiu numa tela
+      de erro do Keycloak: "Invalid parameter: id_token_hint". Reproduzido: com
+      um hint inválido o Keycloak responde **400**; só com `client_id`, responde
+      **302** para o `/login`. A causa imediata foi o `docker compose down -v` da
+      conferência, que reimportou o realm com chaves de assinatura novas e
+      invalidou a sessão que estava aberta no navegador dele — mas o mesmo erro
+      aconteceria quando o token expira naturalmente (2h). Agora `/api/logout` só
+      inclui o `id_token_hint` se ele ainda estiver válido (lê o `exp`, com 30s de
+      folga; payload ilegível conta como vencido); sem ele, o Keycloak aceita pelo
+      `client_id`. Verificado nos dois caminhos: sessão fresca inclui o hint e sai
+      direto para `/login`; hint ausente resolve em 302. **44/44 Vitest + 9/9 E2E.**
+
 ### Pendente
 
 | # | Bloco | Status |
@@ -654,6 +666,7 @@ atualizado junto. Commits locais, ainda sem push/integração à `main` nesta se
 | 47 | Ordenação no Estoque e cabeçalho ordenável compartilhado | ✅ Feito — 3 cópias viraram 1; 44/44 Vitest |
 | 48 | Sessão expirada leva ao login com aviso | ✅ Feito — 401 deixa de virar erro genérico; 9/9 E2E |
 | 49 | README e C4 alinhados ao estado atual | ✅ Feito — contagens, funcionalidades e diagramas |
+| 50 | Logout resiliente a token vencido | ✅ Feito — sem tela de erro do Keycloak; 9/9 E2E |
 
 **Próximo passo imediato:** integrar/publicar os commits de `codex/completion` no
 GitHub e gravar o **vídeo de 5–10 minutos** (gravação humana, nenhuma
@@ -1199,4 +1212,5 @@ Preencher ao fim de cada bloco. Ajuda a próxima ferramenta a saber onde parou e
 | 31/08 ~h | Ordenacao no Estoque | Colunas Produto, Categoria e Estoque ordenaveis na pagina de Estoque, no cliente (a pagina carrega a lista inteira, entao nao ha o risco que obrigou Produtos a ordenar no banco). Situacao ficou de fora por derivar da quantidade. `components/ui/sortable-head.tsx` extraido: as tres tabelas usavam copias quase identicas do mesmo cabecalho. 44/44 Vitest, 8/8 E2E. | O componente e generico na coluna, servindo tanto para ordenacao via API (Produtos) quanto em memoria (Estoque e dashboard). No teste do `aria-sort`, buscar o `columnheader` pelo nome falhou: o nome acessivel e computado de forma diferente no jsdom e no navegador — a assercao passou a ancorar no botao e subir ate o `th`. |
 | 31/08 ~h | Sessao expirada | 401 do api-client passou a limpar a sessao local e redirecionar para `/login?expired=1`, com aviso na tela. Antes, o token vencido (2h, sem refresh — ADR 0007) fazia toda chamada falhar e a UI mostrava "nao foi possivel carregar", indistinguivel de API fora do ar. Guarda `signingOut` evita varios redirects concorrentes. 44/44 Vitest, 9/9 E2E com cenario que intercepta a API com 401. | Diagnostico antes de mexer: API saudavel, token novo com 200, token ausente com 401 — confirmando sessao expirada e nao regressao. A correcao trata o sintoma corretamente; implementar refresh continua fora de escopo pelo ADR 0007, que exige tratar a corrida com o logout. |
 | 31/08 ~h | README e C4 | Documentacao alinhada ao estado atual: pagina de Estoque, ordenacao no servidor, cores de categoria, atalhos do dashboard, sessao expirada e logout integrado. Contagens corrigidas (82 backend, 44 Vitest, 9 E2E) e cobertura remedida em 87,5% de linhas e 63,6% de branches. C4 com containers/componentes atualizados e duas notas novas (por que a ordenacao de produtos vai ao banco e Estoque ordena em memoria; ciclo de vida da sessao). | A cobertura caiu de 90,4% para 87,5% porque entrou bastante codigo de producao novo (ordenacao, cores, health check do Keycloak, rota de logout) sem teste na mesma proporcao; segue acima dos 85% exigidos. Um link de ADR quebrado (`0006-output-cache.md`, nome real `0006-authenticated-catalog-output-cache.md`) foi introduzido por mim ao reescrever a secao e pego na conferencia de links. |
+| 31/08 ~16h30 | Logout com token vencido | `/api/logout` passou a incluir o `id_token_hint` apenas quando ele ainda e valido, lendo o `exp` do payload. Com token vencido, o Keycloak respondia 400 e o usuario caia numa tela de erro em vez de sair; sem o hint, ele aceita pelo `client_id` e devolve 302 para o `/login`. 44/44 Vitest, 9/9 E2E em duas execucoes seguidas. | A assinatura nao e validada aqui de proposito: quem valida e o Keycloak. A pergunta local e so "vale a pena mandar este token". Resta um caso nao coberto: token nao vencido mas assinado por chaves antigas (acontece ao recriar o Keycloak em desenvolvimento) — ai o 400 volta, e a saida e relogar. Uma falha isolada do E2E logo apos o rebuild do container nao se repetiu em duas suites seguidas; era o Next.js ainda frio. |
 | | | | |

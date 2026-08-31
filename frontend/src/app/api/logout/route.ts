@@ -19,6 +19,21 @@ import { getToken } from "next-auth/jwt";
 // O token é lido do JWT do servidor e nunca é exposto na sessão do cliente.
 export const dynamic = "force-dynamic";
 
+// Lê só o "exp" do payload, sem validar assinatura: quem valida é o Keycloak.
+// Aqui a pergunta é apenas "vale a pena mandar este token?", e um token vencido
+// já se sabe que não vale. Na dúvida (payload ilegível), trata como vencido —
+// perder o caminho sem confirmação é melhor que cair numa tela de erro.
+function isExpired(idToken: string): boolean {
+  try {
+    const payload = JSON.parse(Buffer.from(idToken.split(".")[1], "base64url").toString("utf8"));
+    if (typeof payload.exp !== "number") return true;
+    // 30s de folga para o relógio do container não derrubar um token no limite.
+    return payload.exp * 1000 <= Date.now() + 30_000;
+  } catch {
+    return true;
+  }
+}
+
 export async function GET(request: NextRequest) {
   const appUrl = process.env.NEXTAUTH_URL ?? "http://localhost:3000";
   const fallback = NextResponse.json({ url: `${appUrl}/login` });
@@ -28,13 +43,20 @@ export async function GET(request: NextRequest) {
   if (!issuer || !clientId) return fallback;
 
   const token = await getToken({ req: request, secret: process.env.NEXTAUTH_SECRET });
-  const idToken = token?.idToken;
-  if (typeof idToken !== "string" || idToken.length === 0) return fallback;
+  const idToken = typeof token?.idToken === "string" ? token.idToken : null;
 
   const url = new URL(`${issuer}/protocol/openid-connect/logout`);
-  url.searchParams.set("id_token_hint", idToken);
   url.searchParams.set("client_id", clientId);
   url.searchParams.set("post_logout_redirect_uri", `${appUrl}/login`);
+
+  // O id_token_hint só entra se ainda estiver válido. O Keycloak responde
+  // 400 "Invalid parameter: id_token_hint" para um token vencido, e o usuário
+  // cai numa página de erro dele em vez de sair — justamente quando a sessão
+  // está velha, que é quando mais se quer sair. Sem o hint, o Keycloak aceita
+  // o pedido pelo client_id.
+  if (idToken && !isExpired(idToken)) {
+    url.searchParams.set("id_token_hint", idToken);
+  }
 
   return NextResponse.json({ url: url.toString() });
 }
