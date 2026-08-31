@@ -68,13 +68,13 @@ test("dashboard: filtros combinados e ordenação no desktop e mobile", async ({
   await expect(rows).toHaveCount(total);
   expect(await stocks()).toEqual([...initialStocks].sort((a, b) => b - a));
 
+  // O seletor de ordenação exclusivo do mobile foi removido: era um segundo
+  // controle para o que os cabeçalhos já faziam, numa lista curta por definição.
+  // A ordenação continua disponível em 320px pelo próprio cabeçalho.
   await page.setViewportSize({ width: 320, height: 844 });
-  const sort = page.getByRole("combobox", { name: "Ordenar estoque baixo" });
-  await expect(sort).toHaveText("Estoque: maior primeiro");
-  await sort.click();
-  await page.getByRole("option", { name: "Categoria: Z–A", exact: true }).click();
-  const categories = await rows.evaluateAll(items => items.map(row => row.children[1].textContent!.trim()));
-  expect(categories).toEqual([...categories].sort((a, b) => b.localeCompare(a, "pt-BR", { sensitivity: "base", numeric: true })));
+  await expect(page.getByRole("combobox", { name: "Ordenar estoque baixo" })).toHaveCount(0);
+  await table.getByRole("button", { name: "Ordenar por estoque" }).click();
+  expect(await stocks()).toEqual([...initialStocks].sort((a, b) => a - b));
   await expectNoPageOverflow(page);
 });
 

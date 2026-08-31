@@ -414,6 +414,17 @@ atualizado junto. Commits locais, ainda sem push/integração à `main` nesta se
       continua sendo a única regra, no Domain, e a API não ganhou threshold novo.
       **27/27 Vitest** (um novo cobrindo os limites 0/3/4/9) + 7/7 E2E.
 
+- [x] **Remoção do seletor de ordenação no mobile (31/08):** era um segundo
+      controle para o que os cabeçalhos da tabela já faziam, com seis opções num
+      dropdown, numa lista que por definição é curta (só itens abaixo de 10
+      unidades). Removido a pedido de Samuel. **Nada de função se perdeu:** a
+      ordenação continua disponível em 320px pelos próprios cabeçalhos, e busca,
+      filtro por categoria e contador seguem como estavam. Registro de origem:
+      busca/filtro/ordenação **não são exigência do desafio** — o README oficial
+      pede apenas "lista de produtos com estoque baixo"; vieram de pedido do
+      Samuel numa sessão anterior (commit `5d7833f`). **27/27 Vitest + 7/7 E2E**,
+      com o cenário mobile reescrito para exercitar o cabeçalho.
+
 ### Pendente
 
 | # | Bloco | Status |
@@ -452,6 +463,7 @@ atualizado junto. Commits locais, ainda sem push/integração à `main` nesta se
 | 31 | Preenchimento automático do navegador nos dois formulários | ✅ Feito — Keycloak e app; regra confirmada no CSSOM |
 | 32 | Cabeçalho mobile em uma linha, usuário à direita | ✅ Feito — 69px; nome e roles movidos para o drawer |
 | 33 | Destaque por severidade na tabela de estoque baixo | ✅ Feito — "Esgotado" e crítico até 3; regra de negócio intacta |
+| 34 | Remoção do seletor de ordenação exclusivo do mobile | ✅ Feito — ordenação segue pelos cabeçalhos; 27/27 + 7/7 |
 
 **Próximo passo imediato:** integrar/publicar os commits de `codex/completion` no
 GitHub e gravar o **vídeo de 5–10 minutos** (gravação humana, nenhuma
@@ -984,4 +996,5 @@ Preencher ao fim de cada bloco. Ajuda a próxima ferramenta a saber onde parou e
 | 31/08 ~15h10 | Autofill do navegador | Fundo azul-acinzentado do Chrome em campos autopreenchidos neutralizado com `box-shadow` interno solido, `-webkit-text-fill-color` e transicao longa (a cor vem do user-agent stylesheet e nao cede a `background-color`). Aplicado no tema do Keycloak e tambem no `globals.css` do app, que tinha a mesma lacuna. Regra verificada no CSSOM apos o build nos dois. 25/25 Vitest, 7/7 E2E, TypeScript e lint. | O estado `:-webkit-autofill` nao pode ser disparado por script, entao a verificacao foi da presenca e do valor da regra no CSSOM, nao do pixel renderizado — vale conferir no navegador com credenciais salvas. |
 | 31/08 ~15h45 | Cabecalho mobile em uma linha | Menu, marca e (a direita) avatar + saida por icone numa unica linha de 69px; nome e roles movidos para o drawer, com avatar e badges. `aria-label="Sair"` e alvo de 44x44 preservados. Menu a 16px da esquerda e saida a 16px da direita em 320 e 375px, marca sem corte, sem overflow; desktop intacto. 26/26 Vitest e 7/7 E2E. | O E2E de login verificava a role no cabecalho e passou a falhar no mobile, onde ela agora vive no drawer. Em vez de afrouxar, o helper virou consciente do layout: no mobile abre o menu, confere a role e fecha — cobrindo tambem esse caminho. Novo teste de unidade garante que nome/roles nao sumam do drawer silenciosamente. |
 | 31/08 ~16h20 | Severidade no estoque baixo | Badge deixou de ser uniforme: 0 vira "Esgotado", ate 3 unidades usa vermelho suave (`--destructive-muted` + variante `critical`) e 4 a 9 seguem ambar. Corte apenas de apresentacao, dentro do componente; `Product.IsLowStock` (abaixo de 10) continua sendo a unica regra de negocio e a API nao mudou. 27/27 Vitest com teste cobrindo os limites 0/3/4/9, 7/7 E2E, TypeScript e lint. | A conferencia visual no navegador integrado nao pode ser concluida: recriar o container do Keycloak invalidou as chaves de assinatura, entao o token no cookie do painel parou de ser aceito e o dashboard ficou em estado de erro (comportamento esperado do ADR 0007, sem refresh). API validada por curl (estoques 2,3,4,6,7,8,9) e niveis cobertos por teste de unidade. |
+| 31/08 ~16h45 | Remocao do seletor de ordenacao mobile | Dropdown de seis opcoes retirado: duplicava a ordenacao ja oferecida pelos cabecalhos, numa tabela curta por natureza. Busca, filtro por categoria, contador e ordenacao por cabecalho preservados; em 320px a ordenacao continua acessivel. Mapa de rotulos orfao removido (apontado pelo lint). 27/27 Vitest, 7/7 E2E, TypeScript e lint. | Origem verificada a pedido de Samuel: busca/filtro/ordenacao nao constam do README oficial, que pede so "lista de produtos com estoque baixo" — vieram de solicitacao dele em sessao anterior (commit 5d7833f). Cenario E2E mobile reescrito para ordenar pelo cabecalho em vez do seletor, mantendo a assercao em vez de afrouxa-la. |
 | | | | |

@@ -15,14 +15,6 @@ import type { Product } from "@/types/product";
 
 type SortKey = "name" | "categoryName" | "stockQuantity";
 type SortOrder = `${SortKey}:${"asc" | "desc"}`;
-const sortOptions: Record<SortOrder, string> = {
-  "stockQuantity:asc": "Estoque: menor primeiro",
-  "stockQuantity:desc": "Estoque: maior primeiro",
-  "name:asc": "Produto: A–Z",
-  "name:desc": "Produto: Z–A",
-  "categoryName:asc": "Categoria: A–Z",
-  "categoryName:desc": "Categoria: Z–A",
-};
 const collator = new Intl.Collator("pt-BR", { sensitivity: "base", numeric: true });
 const normalizeSearch = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR");
 
@@ -124,14 +116,6 @@ export function LowStockTable({ products }: { products: Product[] }) {
                 </Select>
               </div>
               {hasFilters && <Button variant="ghost" onClick={clearFilters}><X aria-hidden="true" className="h-4 w-4" />Limpar filtros</Button>}
-            </div>
-            <div className="sm:hidden">
-              <Select value={sortOrder} onValueChange={value => setSortOrder(value as SortOrder)}>
-                <SelectTrigger aria-label="Ordenar estoque baixo"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {(Object.entries(sortOptions) as [SortOrder, string][]).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
-                </SelectContent>
-              </Select>
             </div>
             <p role="status" className="text-xs text-muted-foreground">{filteredProducts.length} de {products.length} produtos</p>
           </div>
