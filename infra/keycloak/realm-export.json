@@ -5,7 +5,7 @@
   "registrationAllowed": false,
   "loginWithEmailAllowed": true,
   "duplicateEmailsAllowed": false,
-  "accessTokenLifespan": 900,
+  "accessTokenLifespan": 7200,
   "roles": {
     "realm": [
       { "name": "Admin", "description": "Acesso total: CRUD de produtos, categorias e estoque" },
