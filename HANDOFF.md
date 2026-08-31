@@ -395,6 +395,16 @@ atualizado junto. Commits locais, ainda sem push/integração à `main` nesta se
       preenchimento automático. Regra confirmada no CSSOM dos dois lados após o
       build. **25/25 Vitest + 7/7 E2E**, TypeScript e lint aprovados.
 
+- [x] **Cabeçalho mobile em uma linha (31/08):** as duas linhas empilhadas viraram
+      uma só, a pedido de Samuel: menu à esquerda, marca, e **avatar + saída no
+      canto superior direito**. O botão "Sair" perdeu o texto e virou ícone
+      discreto, como no desktop, mantendo `aria-label` e alvo de toque de 44×44.
+      Nome e roles migraram para o **drawer**, onde aparecem por extenso em vez de
+      truncados no header. Altura do cabeçalho caiu de duas linhas para 69px.
+      Medido em 320 e 375px: menu a 16px da esquerda, saída a 16px da direita,
+      marca sem corte, sem overflow; desktop inalterado (80px, breadcrumb e perfil).
+      **26/26 Vitest (um novo, cobrindo nome/roles no drawer) + 7/7 E2E.**
+
 ### Pendente
 
 | # | Bloco | Status |
@@ -431,6 +441,7 @@ atualizado junto. Commits locais, ainda sem push/integração à `main` nesta se
 | 29 | Keycloak: marca no topo com rodapé ancorando a base | ✅ Feito — 24px nos dois; três âncoras como no app |
 | 30 | Correção: cartão do Keycloak flutuando em telas altas | ✅ Feito — grupo compacto; validado em 5 viewports |
 | 31 | Preenchimento automático do navegador nos dois formulários | ✅ Feito — Keycloak e app; regra confirmada no CSSOM |
+| 32 | Cabeçalho mobile em uma linha, usuário à direita | ✅ Feito — 69px; nome e roles movidos para o drawer |
 
 **Próximo passo imediato:** integrar/publicar os commits de `codex/completion` no
 GitHub e gravar o **vídeo de 5–10 minutos** (gravação humana, nenhuma
@@ -961,4 +972,5 @@ Preencher ao fim de cada bloco. Ajuda a próxima ferramenta a saber onde parou e
 | 31/08 ~14h15 | Marca no topo com rodape | Quarta composicao e a que resolve as duas objecoes. O impedimento para manter a marca no topo era a falta de ancora inferior: o login do app tem rodape, o do Keycloak nao. Adicionado o mesmo texto por `::after` no container, cartao centralizado por margens automaticas entre marca e rodape. Marca a 24px nas duas telas; conteudo 263px (app) vs 242px (Keycloak). Rodape restrito a <=768px; desktop inalterado. 7/7 E2E. | O texto do rodape usa escapes CSS de 6 digitos porque o Keycloak serve o CSS sem declarar charset. Durante a edicao, um `perl -pi` interpretou ` 0` como byte nulo e corrompeu o arquivo (289 bytes nulos); recuperado com `git checkout --` e refeito por heredoc. As quatro tentativas de composicao estao comentadas no CSS. |
 | 31/08 ~14h45 | Cartao flutuando em telas altas | `margin: auto` no cartao distribuia todo o espaco livre: em 400x900 os vaos viravam 169px acima e 215px abaixo, desiguais por causa da altura do rodape, e o cartao parecia solto. Rodape movido para `position: absolute` na base, fora do fluxo; marca e cartao voltam a ser grupo compacto com vao fixo de 24px. Vao constante em 320x568, 375x667, 400x900, 600x900; desktop inalterado (122/122, sem rodape). 7/7 E2E. | Falha de metodo minha: validei a composicao anterior so em 375x667, onde o cartao preenche quase toda a tela e o defeito nao aparece. Telas altas e estreitas, e larguras entre 500 e 768px, precisam entrar na conferencia visual — a partir daqui a varredura usa cinco viewports. |
 | 31/08 ~15h10 | Autofill do navegador | Fundo azul-acinzentado do Chrome em campos autopreenchidos neutralizado com `box-shadow` interno solido, `-webkit-text-fill-color` e transicao longa (a cor vem do user-agent stylesheet e nao cede a `background-color`). Aplicado no tema do Keycloak e tambem no `globals.css` do app, que tinha a mesma lacuna. Regra verificada no CSSOM apos o build nos dois. 25/25 Vitest, 7/7 E2E, TypeScript e lint. | O estado `:-webkit-autofill` nao pode ser disparado por script, entao a verificacao foi da presenca e do valor da regra no CSSOM, nao do pixel renderizado — vale conferir no navegador com credenciais salvas. |
+| 31/08 ~15h45 | Cabecalho mobile em uma linha | Menu, marca e (a direita) avatar + saida por icone numa unica linha de 69px; nome e roles movidos para o drawer, com avatar e badges. `aria-label="Sair"` e alvo de 44x44 preservados. Menu a 16px da esquerda e saida a 16px da direita em 320 e 375px, marca sem corte, sem overflow; desktop intacto. 26/26 Vitest e 7/7 E2E. | O E2E de login verificava a role no cabecalho e passou a falhar no mobile, onde ela agora vive no drawer. Em vez de afrouxar, o helper virou consciente do layout: no mobile abre o menu, confere a role e fecha — cobrindo tambem esse caminho. Novo teste de unidade garante que nome/roles nao sumam do drawer silenciosamente. |
 | | | | |

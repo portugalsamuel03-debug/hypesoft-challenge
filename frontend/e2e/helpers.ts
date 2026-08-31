@@ -13,7 +13,24 @@ export async function login(page: Page, role: Role) {
   );
   await page.getByRole("button", { name: "Sign In", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Dashboard", exact: true })).toBeVisible();
-  await expect(page.getByText(role, { exact: true })).toBeVisible();
+  await expectRoleIsSurfaced(page, role);
+}
+
+// A role da sessão aparece em lugares diferentes conforme o layout: no cabeçalho
+// do desktop e dentro do drawer no mobile, onde o cabeçalho tem uma linha só e
+// exibe apenas o avatar. Verificamos no lugar certo de cada um em vez de afrouxar
+// a asserção — no mobile isso ainda exercita abrir e fechar o menu.
+async function expectRoleIsSurfaced(page: Page, role: Role) {
+  const trigger = page.getByRole("button", { name: "Abrir menu" });
+  if (!(await trigger.isVisible())) {
+    await expect(page.getByText(role, { exact: true })).toBeVisible();
+    return;
+  }
+  await trigger.click();
+  const menu = page.getByRole("dialog", { name: "Menu de navegação" });
+  await expect(menu.getByText(role, { exact: true })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(menu).toHaveCount(0);
 }
 
 export async function navigate(page: Page, label: "Dashboard" | "Produtos" | "Categorias") {

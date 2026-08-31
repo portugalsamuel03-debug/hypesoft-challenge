@@ -20,20 +20,28 @@ export function Header({ userName, roles }: HeaderProps) {
   const initials = userName.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("");
 
   return (
-    <header className="flex min-h-20 flex-col gap-3 border-b bg-card px-4 py-3 sm:px-6 md:flex-row md:items-center md:justify-between lg:px-8">
-      <div className="flex min-w-0 items-center gap-3 md:hidden">
-        <MobileNavigation />
-        <Brand className="gap-2.5 [&>img]:h-7 [&>img]:w-8 [&>span]:text-xl" />
+    <header className="flex min-h-16 items-center gap-3 border-b bg-card px-4 py-3 sm:px-6 md:min-h-20 md:justify-between lg:px-8">
+      {/* Mobile: uma linha só. Duas linhas empilhadas ocupavam altura demais e
+          separavam o usuário da barra, então avatar e saída vão para o canto
+          direito. Nome e roles migram para o drawer, onde há espaço para
+          mostrá-los por extenso em vez de truncados. */}
+      <div className="flex w-full min-w-0 items-center gap-2 md:hidden">
+        <MobileNavigation userName={userName} roles={roles} />
+        <Brand className="min-w-0 gap-2.5 [&>img]:h-7 [&>img]:w-8 [&>span]:truncate [&>span]:text-xl" />
+        <div aria-hidden="true" className="ml-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-semibold text-primary">{initials}</div>
+        <Button variant="ghost" size="icon" className="h-11 w-11 shrink-0 text-muted-foreground" onClick={() => signOut({ callbackUrl: "/login" })} title="Sair" aria-label="Sair">
+          <LogOut aria-hidden="true" className="h-[18px] w-[18px]" />
+        </Button>
       </div>
       <div className="hidden items-center gap-3 text-xs text-muted-foreground md:flex">
         <span>Workspace</span><ChevronRight aria-hidden="true" className="h-3 w-3" />
         <span className="font-medium text-foreground">{currentPage}</span>
       </div>
-      <div className="flex min-w-0 items-center gap-3 border-t pt-3 md:ml-auto md:border-0 md:pt-0">
-        <div aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-semibold text-primary md:h-9 md:w-9">{initials}</div>
-        <div className="min-w-0 flex-1 md:flex-none md:text-right">
+      <div className="hidden min-w-0 items-center gap-3 md:ml-auto md:flex">
+        <div aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-semibold text-primary">{initials}</div>
+        <div className="min-w-0 text-right">
           <p className="truncate text-sm font-medium leading-tight" title={userName}>{userName}</p>
-          <div className="flex flex-wrap gap-1 md:justify-end">
+          <div className="flex flex-wrap justify-end gap-1">
             {roles.map((role) => (
               <Badge key={role} variant="secondary" className="mt-1 px-1.5 py-0 text-[10px] font-medium">
                 {role}
@@ -41,9 +49,8 @@ export function Header({ userName, roles }: HeaderProps) {
             ))}
           </div>
         </div>
-        <Button variant="ghost" className="shrink-0 border px-3 text-muted-foreground md:w-11 md:border-0 md:px-0" onClick={() => signOut({ callbackUrl: "/login" })} title="Sair" aria-label="Sair">
+        <Button variant="ghost" className="w-11 shrink-0 px-0 text-muted-foreground" onClick={() => signOut({ callbackUrl: "/login" })} title="Sair" aria-label="Sair">
           <LogOut aria-hidden="true" className="h-4 w-4" />
-          <span className="md:hidden">Sair</span>
         </Button>
       </div>
     </header>
