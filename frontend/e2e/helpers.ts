@@ -26,8 +26,17 @@ async function expectRoleIsSurfaced(page: Page, role: Role) {
     await expect(page.getByText(role, { exact: true })).toBeVisible();
     return;
   }
-  await trigger.click();
+  // Este clique acontece logo apos o redirect do login: se cair antes da
+  // hidratacao do React, o handler ainda nao existe e o clique se perde sem
+  // erro — o drawer simplesmente nao abre. Era uma falha intermitente real
+  // (1 em ~3 execucoes). Reclicamos ate o dialogo aparecer, em vez de esperar
+  // mais tempo por um clique que nunca teve efeito.
   const menu = page.getByRole("dialog", { name: "Menu de navegação" });
+  await expect(async () => {
+    if (!(await menu.isVisible())) await trigger.click();
+    await expect(menu).toBeVisible({ timeout: 2000 });
+  }).toPass({ timeout: 20000 });
+
   await expect(menu.getByText(role, { exact: true })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(menu).toHaveCount(0);

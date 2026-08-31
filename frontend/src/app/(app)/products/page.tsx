@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { DataState } from "@/components/ui/data-state";
 import { PageHeading } from "@/components/layout/page-heading";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ProductForm, ProductFormValues } from "@/components/forms/product-form";
 import { useCategories } from "@/hooks/useCategories";
@@ -159,25 +159,21 @@ export default function ProductsPage() {
               className="bg-background pl-10"
             />
           </div>
-          <Select
+          <SearchableSelect
             value={categoryId}
             onValueChange={(value) => {
               setCategoryId(value);
               setPage(1);
             }}
-          >
-            <SelectTrigger aria-label="Filtrar por categoria" className="sm:max-w-[220px]">
-              <SelectValue placeholder="Todas as categorias" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={ALL_CATEGORIES}>Todas as categorias</SelectItem>
-              {categories?.map((category) => (
-                <SelectItem key={category.id} value={category.id}>
-                  {category.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+            ariaLabel="Filtrar por categoria"
+            searchPlaceholder="Buscar categoria..."
+            emptyMessage="Nenhuma categoria encontrada."
+            className="sm:max-w-[220px]"
+            options={[
+              { value: ALL_CATEGORIES, label: "Todas as categorias" },
+              ...(categories ?? []).map((category) => ({ value: category.id, label: category.name })),
+            ]}
+          />
         </div>
 
         <CardContent className="p-0">

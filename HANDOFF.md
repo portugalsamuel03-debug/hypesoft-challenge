@@ -459,6 +459,30 @@ atualizado junto. Commits locais, ainda sem push/integração à `main` nesta se
       nos dois. **74/74 backend + 27/27 Vitest + 7/7 E2E**, 6/6 containers
       healthy, `/health/ready` com Mongo e Keycloak saudáveis.
 
+- [x] **Dropdowns com busca (31/08):** os três seletores de categoria (filtro do
+      catálogo, filtro do estoque baixo e formulário de produto) viraram combobox
+      com campo de busca. Componente próprio `SearchableSelect`: o Radix Select
+      captura as teclas para o typeahead dele, então não aceita input de busca
+      dentro. Escrito à mão em vez de adicionar `cmdk`/`react-popover` na véspera
+      da entrega. Padrão ARIA de combobox (`aria-expanded`, `aria-controls`,
+      `aria-activedescendant`, `listbox`/`option`), teclado completo (setas, Home/
+      End, Enter, Escape, Tab), clique fora, retorno de foco ao gatilho e busca
+      sem distinção de acento. **6 testes novos** cobrindo filtro, seleção por
+      teclado e mouse, mensagem de vazio e retorno de foco: **33/33 Vitest**.
+      Os E2E continuaram passando sem alteração porque os papéis `combobox`/
+      `option` foram preservados.
+
+- [x] **Critério do estoque baixo explícito (31/08):** o cabeçalho do card dizia
+      só "Produtos que precisam de reposição". Agora diz **"Produtos com menos de
+      10 unidades em estoque"** — a mesma régua do `Product.IsLowStock`, visível
+      para quem lê o dashboard sem conhecer a regra.
+
+- [x] **Correção de teste instável (31/08):** o helper de login do E2E falhava em
+      ~1 de 3 execuções no mobile. O clique no menu acontecia logo após o redirect
+      do login e, quando caía antes da hidratação do React, se perdia sem erro —
+      o drawer nunca abria. Passou a reclicar até o diálogo aparecer, em vez de
+      esperar mais por um clique sem efeito. **6/6 execuções seguidas** passando.
+
 ### Pendente
 
 | # | Bloco | Status |
@@ -501,6 +525,9 @@ atualizado junto. Commits locais, ainda sem push/integração à `main` nesta se
 | 35 | Alinhamento da marca com o conteúdo no login desktop | ✅ Feito — 80px → 0; mobile e rodapé preservados |
 | 36 | **Obrigatório**: logout integrado com o Keycloak (SSO) | ✅ Feito — ADR 0008; novo "Entrar" volta a pedir credenciais |
 | 37 | Auditoria visual/funcional completa em 4 viewports | ✅ Feito — zero achados; severidade unificada |
+| 38 | Dropdowns de categoria com busca por digitação | ✅ Feito — `SearchableSelect`; 33/33 Vitest |
+| 39 | Critério "menos de 10 unidades" explícito no dashboard | ✅ Feito |
+| 40 | Correção do E2E mobile instável (hidratação) | ✅ Feito — 6/6 execuções seguidas |
 
 **Próximo passo imediato:** integrar/publicar os commits de `codex/completion` no
 GitHub e gravar o **vídeo de 5–10 minutos** (gravação humana, nenhuma
@@ -1037,4 +1064,5 @@ Preencher ao fim de cada bloco. Ajuda a próxima ferramenta a saber onde parou e
 | 31/08 ~17h10 | Alinhamento da marca no login | Marca, bloco de conteudo e rodape passaram a compartilhar a mesma coluna `max-w-sm`. Antes a marca seguia a borda do padding da secao e o bloco era centralizado pelo `mx-auto`, gerando 80px de desalinhamento com o botao "Entrar" em 1280px. Zerado em 1280 e 900px; rodape sem deslocamento (o centro ja coincidia) e mobile ainda centralizado. 27/27 Vitest, 7/7 E2E, TypeScript e lint. | Defeito presente desde o redesign visual e nao detectado antes porque a conferencia olhava overflow e presenca de elementos, nao alinhamento entre blocos irmaos. Medicao de bordas esquerdas entrou na varredura visual. |
 | 31/08 ~18h00 | Logout integrado com Keycloak | Lacuna contra requisito OBRIGATORIO encontrada por Samuel testando: apos sair, "Entrar" voltava ao dashboard sem credenciais, porque so a sessao do app era encerrada. RP-Initiated Logout em tres etapas (monta URL com sessao viva -> signOut padrao -> Keycloak encerra SSO -> /login), com `id_token_hint` para evitar a pagina de confirmacao do Keycloak. `id_token` guardado apenas no JWT do servidor, lido por `getToken`; `/api/logout` fora do matcher do middleware e `force-dynamic`. ADR 0008; ADR 0007 e README corrigidos. 27/27 Vitest, 7/7 E2E. | Duas armadilhas registradas no ADR: sem `force-dynamic` o Next congela a resposta no build (as variaveis do Keycloak sao de runtime) e a rota caia sempre no fallback; e so `client_id`, sem `id_token_hint`, faz o Keycloak parar numa pagina de confirmacao — o teste com curl nao revelou isso porque nao havia sessao para encerrar. |
 | 31/08 ~19h00 | Auditoria completa | Varredura dirigida por Playwright em 320/375/768/1280px sobre login do app, login do Keycloak, dashboard, produtos, categorias e modal: overflow, alinhamento, alvos de toque, carregamento do tema e console. Zero achados na execucao final. A inspecao das capturas revelou o que as metricas nao pegaram: a escala de severidade do estoque existia so no dashboard, entao 2 unidades apareciam vermelhas la e ambar em Produtos — unificado. 74/74 backend, 27/27 Vitest, 7/7 E2E, 6/6 healthy. | Duas licoes de metodo registradas: (1) medir logo apos o elemento aparecer no DOM da falso positivo — a primeira execucao acusou "rotulo colado" em todos os viewports porque o CSS do tema ainda estava em voo; passou a esperar as folhas carregarem; (2) o skip link tem 1px por design ate receber foco, e a verificacao correta e checar a altura COM foco, nao ignorar o elemento. Script de auditoria e config temporaria removidos apos o uso. |
+| 31/08 ~20h30 | Combobox com busca, criterio explicito e teste instavel | Tres seletores de categoria viraram combobox com busca (`SearchableSelect` proprio, sem dependencia nova; ARIA de combobox, teclado completo, busca sem acento). Cabecalho do estoque baixo passou a declarar "menos de 10 unidades". Helper de E2E corrigido: o clique no menu caia antes da hidratacao e se perdia, causando falha em ~1 de 3 execucoes no mobile. 33/33 Vitest (6 novos), 7/7 E2E, 74/74 backend. | O Radix Select nao aceita campo de busca porque captura as teclas para o proprio typeahead — dai o componente proprio em vez de adaptar o existente. A instabilidade so apareceu por rodar a suite repetidas vezes; uma execucao unica passava e escondia o problema. Verificacao visual do combobox feita por captura via Playwright, porque a sessao do navegador integrado esta com token invalido desde a recriacao do Keycloak. |
 | | | | |

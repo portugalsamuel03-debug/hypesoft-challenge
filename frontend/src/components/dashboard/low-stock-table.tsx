@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DataState } from "@/components/ui/data-state";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import type { Product } from "@/types/product";
@@ -94,7 +94,10 @@ export function LowStockTable({ products }: { products: Product[] }) {
       <CardHeader className="flex-row flex-wrap items-center justify-between gap-3">
         <div>
           <CardTitle className="flex items-center gap-2 text-sm font-semibold text-foreground"><span className="h-2 w-2 rounded-full bg-warning" />Atenção ao estoque</CardTitle>
-          <p className="mt-1.5 text-xs text-muted-foreground">Produtos que precisam de reposição</p>
+          {/* O critério fica explícito no cabeçalho: sem ele, "estoque baixo"
+              é um rótulo sem régua, e quem olha o dashboard não sabe se são 5
+              ou 50 unidades. É a mesma regra do Domain (Product.IsLowStock). */}
+          <p className="mt-1.5 text-xs text-muted-foreground">Produtos com menos de 10 unidades em estoque</p>
         </div>
         <Badge variant="warning" className="font-medium">{products.length} em estoque baixo</Badge>
       </CardHeader>
@@ -107,13 +110,14 @@ export function LowStockTable({ products }: { products: Product[] }) {
                 <Input aria-label="Buscar produtos com estoque baixo" placeholder="Buscar produto..." value={search} onChange={event => setSearch(event.target.value)} className="pl-9" />
               </div>
               <div className="sm:w-56">
-                <Select value={category?.id ?? "all"} onValueChange={id => setCategory(categoriesById.get(id) ?? null)}>
-                  <SelectTrigger aria-label="Filtrar estoque baixo por categoria"><SelectValue placeholder="Todas as categorias" /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">Todas as categorias</SelectItem>
-                    {categories.map(item => <SelectItem key={item.id} value={item.id}>{item.name}</SelectItem>)}
-                  </SelectContent>
-                </Select>
+                <SearchableSelect
+                  value={category?.id ?? "all"}
+                  onValueChange={id => setCategory(categoriesById.get(id) ?? null)}
+                  ariaLabel="Filtrar estoque baixo por categoria"
+                  searchPlaceholder="Buscar categoria..."
+                  emptyMessage="Nenhuma categoria encontrada."
+                  options={[{ value: "all", label: "Todas as categorias" }, ...categories.map(item => ({ value: item.id, label: item.name }))]}
+                />
               </div>
               {hasFilters && <Button variant="ghost" onClick={clearFilters}><X aria-hidden="true" className="h-4 w-4" />Limpar filtros</Button>}
             </div>

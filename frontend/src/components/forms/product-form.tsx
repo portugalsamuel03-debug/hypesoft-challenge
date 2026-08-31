@@ -7,7 +7,7 @@ import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Textarea } from "@/components/ui/textarea";
 import { Category } from "@/types/category";
 
@@ -104,18 +104,16 @@ export function ProductForm({ mode, categories, defaultValues, onSubmit, isSubmi
 
       <div className="flex flex-col gap-2">
         <Label htmlFor="categoryId">Categoria</Label>
-        <Select value={categoryId} onValueChange={(value) => setValue("categoryId", value, { shouldValidate: true })}>
-          <SelectTrigger id="categoryId">
-            <SelectValue placeholder="Selecione uma categoria" />
-          </SelectTrigger>
-          <SelectContent>
-            {categories.map((category) => (
-              <SelectItem key={category.id} value={category.id}>
-                {category.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <SearchableSelect
+          id="categoryId"
+          value={categoryId}
+          onValueChange={(value) => setValue("categoryId", value, { shouldValidate: true })}
+          ariaLabel="Categoria"
+          placeholder="Selecione uma categoria"
+          searchPlaceholder="Buscar categoria..."
+          emptyMessage="Nenhuma categoria encontrada."
+          options={categories.map((category) => ({ value: category.id, label: category.name }))}
+        />
         {errors.categoryId && <p className="text-xs text-destructive">{errors.categoryId.message}</p>}
       </div>
 
