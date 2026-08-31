@@ -39,6 +39,7 @@ const config: Config = {
         destructive: {
           DEFAULT: "hsl(var(--destructive))",
           foreground: "hsl(var(--destructive-foreground))",
+          muted: "hsl(var(--destructive-muted))",
         },
         warning: { DEFAULT: "hsl(var(--warning))", muted: "hsl(var(--warning-muted))" },
         success: { DEFAULT: "hsl(var(--success))", muted: "hsl(var(--success-muted))" },

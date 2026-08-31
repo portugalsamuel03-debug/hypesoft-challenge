@@ -88,4 +88,30 @@ describe("LowStockTable", () => {
     rerender(<LowStockTable products={[]} />);
     expect(screen.getByText("Nenhum produto com estoque baixo.")).toBeInTheDocument();
   });
+
+  // A regra de negocio (baixo = abaixo de 10) nao muda; o corte em 3 e so de
+  // leitura, pra separar "prestes a acabar" de "baixo". Sem este teste, alguem
+  // pode alterar o limite ou o variant sem que nada acuse.
+  it("distinguishes critical stock from merely low stock", () => {
+    const items: Product[] = [
+      { id: "a", name: "Zerado", stockQuantity: 0 },
+      { id: "b", name: "Critico limite", stockQuantity: 3 },
+      { id: "c", name: "Baixo limite", stockQuantity: 4 },
+      { id: "d", name: "Baixo alto", stockQuantity: 9 },
+    ].map(p => ({ ...p, categoryId: "c", categoryName: "Cat", description: null, price: 10, isLowStock: true, createdAt: "", updatedAt: "" }));
+    render(<LowStockTable products={items} />);
+
+    const badgeOf = (name: string) => {
+      const row = within(screen.getByRole("table")).getAllByRole("row").find(r => within(r).queryByText(name, { exact: true }))!;
+      return row.querySelector("td:last-child > div")!;
+    };
+
+    expect(badgeOf("Zerado")).toHaveTextContent("Esgotado");
+    expect(badgeOf("Zerado").className).toContain("bg-destructive-muted");
+    expect(badgeOf("Critico limite")).toHaveTextContent("3 un.");
+    expect(badgeOf("Critico limite").className).toContain("bg-destructive-muted");
+    expect(badgeOf("Baixo limite")).toHaveTextContent("4 un.");
+    expect(badgeOf("Baixo limite").className).toContain("bg-warning-muted");
+    expect(badgeOf("Baixo alto").className).toContain("bg-warning-muted");
+  });
 });

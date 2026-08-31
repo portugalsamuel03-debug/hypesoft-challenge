@@ -26,6 +26,9 @@
 
     --destructive: 0 72% 43%;
     --destructive-foreground: 0 0% 100%;
+    /* Fundo suave para o badge de estoque critico — mesma logica do
+       warning-muted: sinaliza severidade sem o peso do vermelho solido. */
+    --destructive-muted: 0 100% 97%;
     --warning: 28 90% 35%;
     --warning-muted: 35 100% 96%;
     --success: 158 70% 28%;

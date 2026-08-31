@@ -26,6 +26,25 @@ const sortOptions: Record<SortOrder, string> = {
 const collator = new Intl.Collator("pt-BR", { sensitivity: "base", numeric: true });
 const normalizeSearch = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR");
 
+// A regra de negócio continua sendo uma só: estoque baixo é abaixo de 10
+// unidades (Product.IsLowStock no Domain). Este corte é apenas de LEITURA —
+// serve para diferenciar visualmente o que está prestes a acabar do que só está
+// baixo, já que 1 e 9 unidades exigem urgências bem diferentes de reposição.
+// Não existe threshold novo na API nem no domínio.
+const CRITICAL_STOCK = 3;
+
+function StockBadge({ quantity }: { quantity: number }) {
+  if (quantity === 0) {
+    return <Badge variant="critical" className="whitespace-nowrap font-semibold">Esgotado</Badge>;
+  }
+  const critical = quantity <= CRITICAL_STOCK;
+  return (
+    <Badge variant={critical ? "critical" : "warning"} className={`whitespace-nowrap tabular-nums ${critical ? "font-semibold" : "font-medium"}`}>
+      {quantity} un.
+    </Badge>
+  );
+}
+
 function SortableHead({ column, label, sortOrder, onSort, className }: {
   column: SortKey;
   label: string;
@@ -138,7 +157,7 @@ export function LowStockTable({ products }: { products: Product[] }) {
                     </span>
                   </TableCell>
                   <TableCell className="hidden text-muted-foreground sm:table-cell">{product.categoryName ?? "—"}</TableCell>
-                  <TableCell className="text-right"><Badge variant="warning" className="whitespace-nowrap font-medium tabular-nums">{product.stockQuantity} un.</Badge></TableCell>
+                  <TableCell className="text-right"><StockBadge quantity={product.stockQuantity} /></TableCell>
                 </TableRow>
               ))}
             </TableBody>
