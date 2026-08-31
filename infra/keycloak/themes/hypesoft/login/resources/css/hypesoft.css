@@ -161,10 +161,22 @@ a {
   color: var(--hs-violet) !important;
 }
 
-/* Botao "mostrar senha": neutro, para nao competir com o primario. */
+/* Botao "mostrar senha": neutro, para nao competir com o primario.
+   O PatternFly desenha a linha inferior deste botao num ::after com tokens
+   proprios — separados dos tokens do form-control — e no padrao ela fica azul
+   ao passar o mouse, focar ou clicar. Sobrescritos os tres estados. */
 .pf-v5-c-button.pf-m-control {
   color: var(--hs-muted) !important;
   background: transparent !important;
+  --pf-v5-c-button--m-control--after--BorderBottomColor: var(--hs-border);
+  --pf-v5-c-button--m-control--hover--after--BorderBottomColor: var(--hs-violet);
+  --pf-v5-c-button--m-control--focus--after--BorderBottomColor: var(--hs-violet);
+  --pf-v5-c-button--m-control--active--after--BorderBottomColor: var(--hs-violet);
+}
+
+.pf-v5-c-button.pf-m-control:hover,
+.pf-v5-c-button.pf-m-control:focus {
+  color: var(--hs-violet) !important;
 }
 
 /* ---------- Espacamento do rotulo ---------- */

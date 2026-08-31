@@ -325,6 +325,15 @@ atualizado junto. Commits locais, ainda sem push/integração à `main` nesta se
       `password → text → password`, rótulo acessível "Show password" preservado.
       **7/7 E2E**.
 
+- [x] **Azul do botão "mostrar senha" (31/08):** o PatternFly desenha a linha
+      inferior desse botão num `::after` com tokens `--pf-v5-c-button--m-control--*`
+      **separados** dos tokens do `form-control` já sobrescritos antes — por isso o
+      azul sobreviveu ali. Sobrescritos os três estados (hover, foco e ativo) para
+      o violeta, com a linha em repouso no cinza da borda e o ícone acompanhando
+      no hover/foco. Varredura programática de cores computadas na página (cor,
+      fundo, quatro bordas e outline, incluindo `::before`/`::after`): **zero azuis
+      restantes**. **7/7 E2E**.
+
 ### Pendente
 
 | # | Bloco | Status |
@@ -354,6 +363,7 @@ atualizado junto. Commits locais, ainda sem push/integração à `main` nesta se
 | 22 | Login: centralização do conteúdo no mobile | ✅ Feito — centralizado até `lg`, desktop intacto |
 | 23 | Keycloak: espaçamento de rótulos, mobile e marca clicável | ✅ Feito — 0px → 11px, título centrado, marca com link |
 | 24 | Keycloak: divisória escura do "mostrar senha" | ✅ Feito — removida; toggle e rótulo preservados |
+| 25 | Keycloak: azul residual no foco do "mostrar senha" | ✅ Feito — violeta nos 3 estados; varredura sem azuis |
 
 **Próximo passo imediato:** integrar/publicar os commits de `codex/completion` no
 GitHub e gravar o **vídeo de 5–10 minutos** (gravação humana, nenhuma
@@ -877,4 +887,5 @@ Preencher ao fim de cada bloco. Ajuda a próxima ferramenta a saber onde parou e
 | 31/08 ~11h40 | Login centralizado no mobile | Conteudo da coluna de login centralizado abaixo de `lg` (marca, icone, titulo, descricao e rotulo do botao), com `text-center lg:text-left` e `justify-center lg:justify-between` no botao. Respiro vertical menor no mobile. Verificado por medicao de DOM: 375px com deslocamento 0 do centro nos tres elementos e sem overflow; 1280px preservado. 25/25 Vitest, 7/7 E2E, TypeScript e lint. | A captura de tela do navegador integrado saiu com a pagina repetida (artefato do painel, nao da pagina) — a conferencia foi feita por `getBoundingClientRect` e `getComputedStyle`, alem da regressao E2E. Nenhuma mudanca em autenticacao, rotas ou permissoes. |
 | 31/08 ~12h10 | Keycloak: rotulos, mobile e marca clicavel | Rotulos colados no campo (0px) corrigidos para 11px — causa era o markup do proprio Keycloak, que omite o wrapper `.pf-v5-c-form__group-label` alvo do padding do PatternFly, e nao o tema. Titulo do cartao centralizado ate 768px, com os rotulos mantidos a esquerda para nao quebrar a associacao rotulo-campo. Marca virou link para o app via `displayNameHtml`; sanitizador preservou o `<a>` e adicionou `rel="nofollow"`. 7/7 E2E, 375px sem overflow. | A primeira medicao do gap usou `getBoundingClientRect().bottom` do rotulo, que inclui o padding e por isso reportava 0 mesmo apos a correcao; refeita com `Range.selectNodeContents` sobre o texto. A regra generica `a { color }` do tema pintava a marca de violeta — resolvida com override especifico. Clique no link nao pode ser exercitado: o painel do navegador travou; verificado por `href` e nome acessivel. |
 | 31/08 ~12h25 | Divisoria do "mostrar senha" | `border-left` quase preto do `.pf-v5-c-input-group__item` removido — vinha do tema padrao do PatternFly, nao dos tokens da marca, e destoava num campo que e so sublinhado. Toggle de visibilidade reverificado apos a mudanca (`password -> text -> password`) e rotulo acessivel "Show password" intacto. 7/7 E2E. | Area do botao do olho e 50x36px, abaixo dos 44px de alvo de toque usados no app; e o padrao do controle do Keycloak e nao foi alterado nesta tarefa. |
+| 31/08 ~12h45 | Azul residual do "mostrar senha" | Tokens `--pf-v5-c-button--m-control--{hover,focus,active}--after--BorderBottomColor` sobrescritos para violeta; linha em repouso no cinza da borda e icone acompanhando. Os tokens do botao sao distintos dos do `form-control`, por isso a correcao anterior nao alcancava este ponto. Varredura de cores computadas em toda a pagina (7 propriedades x elementos x pseudo-elementos) retornou zero azuis. 7/7 E2E. | O primeiro detector de azul classificava o violeta da marca como azul (b=255 dominante); refeito exigindo verde alto, que separa o azul do PatternFly (31,167,248) do violeta (125,0,255). |
 | | | | |
