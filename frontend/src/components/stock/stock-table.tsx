@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { DataState } from "@/components/ui/data-state";
 import { Input } from "@/components/ui/input";
 import { SearchableSelect } from "@/components/ui/searchable-select";
+import { SortableHead } from "@/components/ui/sortable-head";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { categoryColorClasses } from "@/lib/category-colors";
 import { LOW_STOCK_THRESHOLD, stockLabel, stockSeverity } from "@/lib/stock";
@@ -25,10 +26,22 @@ interface StockTableProps {
   onUpdateStock: (product: Product) => void;
 }
 
+type SortColumn = "name" | "categoryName" | "stockQuantity";
+
 export function StockTable({ products, canManage, onUpdateStock }: StockTableProps) {
   const [search, setSearch] = useState("");
   const [categoryId, setCategoryId] = useState("all");
   const [onlyLow, setOnlyLow] = useState(false);
+  // Menor estoque primeiro por padrão: a tela existe para repor, então o que
+  // está acabando precisa abrir a lista.
+  const [sort, setSort] = useState<{ column: SortColumn; descending: boolean }>({ column: "stockQuantity", descending: false });
+
+  // Ordenar aqui é seguro porque a página carrega a lista inteira, sem
+  // paginação — diferente de Produtos, onde a ordenação precisa ir até o banco
+  // para não ordenar apenas a página exibida.
+  function changeSort(column: SortColumn) {
+    setSort(current => ({ column, descending: current.column === column ? !current.descending : false }));
+  }
 
   const categories = Array.from(
     new Map(products.map(product => [product.categoryId, product.categoryName ?? "Sem categoria"])).entries(),
@@ -41,9 +54,14 @@ export function StockTable({ products, canManage, onUpdateStock }: StockTablePro
     .filter(product => (categoryId === "all" || product.categoryId === categoryId))
     .filter(product => (!onlyLow || product.isLowStock))
     .filter(product => normalize(product.name).includes(query))
-    // Menor estoque primeiro: numa tela de reposicao, o que esta acabando e o
-    // que precisa aparecer antes.
-    .sort((a, b) => a.stockQuantity - b.stockQuantity || collator.compare(a.name, b.name));
+    .sort((a, b) => {
+      const comparison = sort.column === "stockQuantity"
+        ? a.stockQuantity - b.stockQuantity
+        : collator.compare(a[sort.column] ?? "", b[sort.column] ?? "");
+      // Desempate estável por nome: sem ele, itens de mesma quantidade trocam
+      // de lugar a cada re-render.
+      return (comparison * (sort.descending ? -1 : 1)) || collator.compare(a.name, b.name);
+    });
 
   const lowCount = products.filter(product => product.isLowStock).length;
 
@@ -93,9 +111,12 @@ export function StockTable({ products, canManage, onUpdateStock }: StockTablePro
         <Table aria-label="Estoque dos produtos" className="min-w-[560px]">
           <TableHeader>
             <TableRow>
-              <TableHead>Produto</TableHead>
-              <TableHead className="hidden sm:table-cell">Categoria</TableHead>
-              <TableHead className="text-right">Estoque</TableHead>
+              <SortableHead column="name" label="Produto" activeColumn={sort.column} descending={sort.descending} onSort={changeSort} />
+              <SortableHead column="categoryName" label="Categoria" activeColumn={sort.column} descending={sort.descending} onSort={changeSort} className="hidden sm:table-cell" />
+              <SortableHead column="stockQuantity" label="Estoque" activeColumn={sort.column} descending={sort.descending} onSort={changeSort} className="text-right" />
+              {/* Situação deriva da quantidade, então ordenar por ela seria o
+                  mesmo que ordenar por estoque — um controle a mais para o
+                  mesmo resultado. */}
               <TableHead>Situação</TableHead>
               {canManage && <TableHead className="text-right">Ações</TableHead>}
             </TableRow>

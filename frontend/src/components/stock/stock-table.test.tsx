@@ -84,4 +84,40 @@ describe("StockTable", () => {
     expect(rows()).toHaveLength(1);
     expect(screen.getByText("Caderno universitário")).toBeInTheDocument();
   });
+
+  // Ordenar aqui e seguro porque a pagina carrega a lista inteira; em Produtos
+  // a ordenacao precisa ir ao banco, senao ordenaria so a pagina exibida.
+  it("sorts by column and toggles direction on the active one", async () => {
+    const user = userEvent.setup();
+    render(<StockTable products={products} canManage={false} onUpdateStock={vi.fn()} />);
+
+    const names = () => rows().map(row => row.children[0].textContent);
+    const quantities = () => rows().map(row => Number(row.children[2].textContent));
+
+    // Padrao: menor estoque primeiro.
+    expect(quantities()).toEqual([...quantities()].sort((a, b) => a - b));
+
+    await user.click(screen.getByRole("button", { name: "Ordenar por estoque" }));
+    expect(quantities()).toEqual([...quantities()].sort((a, b) => b - a));
+
+    await user.click(screen.getByRole("button", { name: "Ordenar por produto" }));
+    const ascending = names();
+    expect(ascending).toEqual([...ascending].sort((a, b) => a!.localeCompare(b!, "pt-BR")));
+  });
+
+  it("announces the sorted column to assistive technology", async () => {
+    const user = userEvent.setup();
+    render(<StockTable products={products} canManage={false} onUpdateStock={vi.fn()} />);
+
+    // Ancora no botão e sobe até o <th>: o nome acessível do columnheader é
+    // computado de formas diferentes no jsdom e no navegador, então buscá-lo
+    // por nome deixaria o teste preso a esse detalhe.
+    const header = (label: string) => screen.getByRole("button", { name: `Ordenar por ${label}` }).closest("th");
+
+    expect(header("estoque")).toHaveAttribute("aria-sort", "ascending");
+    expect(header("produto")).toHaveAttribute("aria-sort", "none");
+
+    await user.click(screen.getByRole("button", { name: "Ordenar por estoque" }));
+    expect(header("estoque")).toHaveAttribute("aria-sort", "descending");
+  });
 });

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowDown, ArrowUp, ArrowUpDown, Package, Search, X } from "lucide-react";
+import { Package, Search, X } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -9,7 +9,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DataState } from "@/components/ui/data-state";
 import { Input } from "@/components/ui/input";
 import { SearchableSelect } from "@/components/ui/searchable-select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { SortableHead } from "@/components/ui/sortable-head";
+import { Table, TableBody, TableCell, TableHeader, TableRow } from "@/components/ui/table";
 import { stockSeverity } from "@/lib/stock";
 import { cn } from "@/lib/utils";
 import type { Product } from "@/types/product";
@@ -33,32 +34,6 @@ function StockBadge({ quantity }: { quantity: number }) {
   );
 }
 
-function SortableHead({ column, label, sortOrder, onSort, className }: {
-  column: SortKey;
-  label: string;
-  sortOrder: SortOrder;
-  onSort: (order: SortOrder) => void;
-  className?: string;
-}) {
-  const active = sortOrder.startsWith(`${column}:`);
-  const ascending = sortOrder.endsWith(":asc");
-  const Icon = active ? (ascending ? ArrowUp : ArrowDown) : ArrowUpDown;
-
-  return (
-    <TableHead scope="col" aria-sort={active ? (ascending ? "ascending" : "descending") : "none"} className={className}>
-      <button
-        type="button"
-        className={cn("inline-flex min-h-11 items-center gap-1.5 rounded-sm text-xs font-medium hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", active && "text-primary")}
-        aria-label={`Ordenar por ${label.toLocaleLowerCase("pt-BR")}`}
-        title={`Ordenar ${active && ascending ? "decrescente" : "crescente"}`}
-        onClick={() => onSort(`${column}:${active && ascending ? "desc" : "asc"}`)}
-      >
-        {label}<Icon aria-hidden="true" className="h-3.5 w-3.5" />
-      </button>
-    </TableHead>
-  );
-}
-
 export function LowStockTable({ products }: { products: Product[] }) {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState<{ id: string; name: string } | null>(null);
@@ -79,6 +54,12 @@ export function LowStockTable({ products }: { products: Product[] }) {
       : collator.compare(a[sortKey] ?? "", b[sortKey] ?? "");
     return comparison * (direction === "asc" ? 1 : -1) || collator.compare(a.name, b.name) || collator.compare(a.id, b.id);
   });
+
+  // Traduz o clique para o formato "coluna:direção" que este componente já usava.
+  function handleSort(column: SortKey) {
+    const nextDirection = sortKey === column && direction === "asc" ? "desc" : "asc";
+    setSortOrder(`${column}:${nextDirection}`);
+  }
 
   function clearFilters() {
     setSearch("");
@@ -126,9 +107,9 @@ export function LowStockTable({ products }: { products: Product[] }) {
           <Table aria-label="Produtos com estoque baixo">
             <TableHeader>
               <TableRow>
-                <SortableHead column="name" label="Produto" sortOrder={sortOrder} onSort={setSortOrder} />
-                <SortableHead column="categoryName" label="Categoria" sortOrder={sortOrder} onSort={setSortOrder} className="hidden sm:table-cell" />
-                <SortableHead column="stockQuantity" label="Estoque" sortOrder={sortOrder} onSort={setSortOrder} className="text-right" />
+                <SortableHead column="name" label="Produto" activeColumn={sortKey} descending={direction === "desc"} onSort={handleSort} />
+                <SortableHead column="categoryName" label="Categoria" activeColumn={sortKey} descending={direction === "desc"} onSort={handleSort} className="hidden sm:table-cell" />
+                <SortableHead column="stockQuantity" label="Estoque" activeColumn={sortKey} descending={direction === "desc"} onSort={handleSort} className="text-right" />
               </TableRow>
             </TableHeader>
             <TableBody>

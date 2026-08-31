@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Package, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Package, Pencil, Plus, Search, Trash2 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,7 @@ import { DataState } from "@/components/ui/data-state";
 import { PageHeading } from "@/components/layout/page-heading";
 import { Input } from "@/components/ui/input";
 import { SearchableSelect } from "@/components/ui/searchable-select";
+import { SortableHead } from "@/components/ui/sortable-head";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ProductForm, ProductFormValues } from "@/components/forms/product-form";
 import { useCategories } from "@/hooks/useCategories";
@@ -30,39 +31,6 @@ const ALL_CATEGORIES = "all";
 interface SortState {
   field: ProductSortField;
   descending: boolean;
-}
-
-// A ordenação vai para a API porque a tabela é paginada no servidor: ordenar as
-// 10 linhas recebidas mostraria "o mais barato desta página" como se fosse o
-// mais barato do catálogo.
-function SortableHead({ field, label, sort, onSort, className }: {
-  field: ProductSortField;
-  label: string;
-  sort: SortState;
-  onSort: (field: ProductSortField) => void;
-  className?: string;
-}) {
-  const active = sort.field === field;
-  const ascending = active && !sort.descending;
-  const Icon = active ? (ascending ? ArrowUp : ArrowDown) : ArrowUpDown;
-
-  return (
-    <TableHead scope="col" aria-sort={active ? (ascending ? "ascending" : "descending") : "none"} className={className}>
-      <button
-        type="button"
-        onClick={() => onSort(field)}
-        aria-label={`Ordenar por ${label.toLocaleLowerCase("pt-BR")}`}
-        title={`Ordenar ${active && ascending ? "decrescente" : "crescente"}`}
-        className={cn(
-          "inline-flex min-h-11 items-center gap-1.5 text-xs font-medium hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-          className?.includes("text-right") && "flex-row-reverse",
-          active && "text-primary",
-        )}
-      >
-        {label}<Icon aria-hidden="true" className="h-3.5 w-3.5" />
-      </button>
-    </TableHead>
-  );
 }
 
 export default function ProductsPage() {
@@ -200,15 +168,15 @@ export default function ProductsPage() {
           <Table className="min-w-[600px]">
             <TableHeader>
               <TableRow>
-                <SortableHead field="Name" label="Nome" sort={sort} onSort={changeSort} />
+                <SortableHead column="Name" label="Nome" activeColumn={sort.field} descending={sort.descending} onSort={changeSort} />
                 {/* Categoria não é ordenável: o nome vem de outra coleção,
                     resolvido em memória depois da consulta (ver
                     GetProductsQueryHandler), então o banco não tem por onde
                     ordenar. Oferecer o controle aqui prometeria o que a API
                     não faz. */}
                 <TableHead>Categoria</TableHead>
-                <SortableHead field="Price" label="Preço" sort={sort} onSort={changeSort} className="text-right" />
-                <SortableHead field="Stock" label="Estoque" sort={sort} onSort={changeSort} className="text-right" />
+                <SortableHead column="Price" label="Preço" activeColumn={sort.field} descending={sort.descending} onSort={changeSort} className="text-right" />
+                <SortableHead column="Stock" label="Estoque" activeColumn={sort.field} descending={sort.descending} onSort={changeSort} className="text-right" />
                 {canManage && <TableHead className="text-right">Ações</TableHead>}
               </TableRow>
             </TableHeader>

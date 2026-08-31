@@ -561,6 +561,19 @@ atualizado junto. Commits locais, ainda sem push/integração à `main` nesta se
       opções, centralizadas em `HttpClientExtensions.Json` — sem isso, 15 testes
       falhavam ao desserializar.
 
+- [x] **Ordenação no Estoque + cabeçalho compartilhado (31/08):** as colunas
+      Produto, Categoria e Estoque passaram a ordenar na página de Estoque.
+      **Aqui a ordenação é no cliente de propósito** — a página carrega a lista
+      inteira, sem paginação, então não existe o risco de "o menor desta página"
+      que obrigou a ordenação de Produtos a ir até o banco. Situação ficou de
+      fora: deriva da quantidade, ordenar por ela daria o mesmo resultado.
+      Aproveitei para extrair `components/ui/sortable-head.tsx`: o mesmo cabeçalho
+      existia em três cópias quase idênticas (Produtos, dashboard e agora
+      Estoque). O componente é genérico na coluna, então serve tanto para quem
+      ordena via API quanto para quem ordena em memória. **44/44 Vitest**
+      (2 novos, incluindo `aria-sort`) **+ 8/8 E2E**, que cobrem a ordenação das
+      duas tabelas migradas.
+
 ### Pendente
 
 | # | Bloco | Status |
@@ -612,6 +625,7 @@ atualizado junto. Commits locais, ainda sem push/integração à `main` nesta se
 | 44 | Ordenação de produtos (Domain → API → UI) | ✅ Feito — no banco, não na página; 81/81 backend |
 | 45 | Reposição de estoque exclusiva da página de Estoque | ✅ Feito — Produtos vira leitura; E2E movido |
 | 46 | Cores nas categorias, refletidas nas etiquetas | ✅ Feito — paleta fechada; 82/82 backend, 42/42 Vitest |
+| 47 | Ordenação no Estoque e cabeçalho ordenável compartilhado | ✅ Feito — 3 cópias viraram 1; 44/44 Vitest |
 
 **Próximo passo imediato:** integrar/publicar os commits de `codex/completion` no
 GitHub e gravar o **vídeo de 5–10 minutos** (gravação humana, nenhuma
@@ -1154,4 +1168,5 @@ Preencher ao fim de cada bloco. Ajuda a próxima ferramenta a saber onde parou e
 | 31/08 ~23h50 | Ordenacao de produtos no servidor | Nome, Preco e Estoque ordenaveis, com a ordenacao indo ate o banco: enum `ProductSortField` no Domain, parametro em `GetPagedAsync`, `Sort` na mesma consulta que pagina (desempate por nome para paginacao estavel), query CQRS e enum no controller (400 automatico para campo invalido). Categoria ficou de fora porque o nome e resolvido em memoria apos a consulta. 81/81 backend, 40/40 Vitest, 8/8 E2E em 3 execucoes seguidas. | O E2E novo nasceu instavel duas vezes, pelo mesmo motivo de fundo — ler a tela antes dos dados: (1) o `placeholderData` do TanStack mantem as linhas antigas durante o refetch, entao a leitura pegava a ordem anterior; (2) entre ordenacoes a tabela mostra uma linha unica com `colSpan` de "Carregando...", sem coluna de preco, quebrando o `children[2]`. Resolvido com `expect.poll` sobre a ordem real e filtro por numero de celulas. Validado com 8 repeticoes isoladas + 3 suites completas. |
 | 01/09 ~00h20 | Reposicao so em Estoque | Edicao de estoque removida de Produtos: badge virou leitura, dialogo e estado saíram, e o texto de ajuda passou a linkar para Estoque em vez de instruir um clique inexistente. Produtos fica com cadastro (com estoque inicial), edicao de nome/preco/categoria e leitura da quantidade. Cenario E2E de atualizacao de estoque movido para a pagina de Estoque, mantendo a verificacao de que o dashboard reflete a mudanca. 40/40 Vitest, 8/8 E2E. | Separacao de responsabilidade que fecha o raciocinio da tarefa 42: com os dois caminhos, a afordancia escondida continuava existindo e a pagina nova virava opcional. |
 | 01/09 ~01h40 | Cores nas categorias | Enum `CategoryColor` (paleta fechada de 8 cores) do Domain ate a UI: mapeamento Bson manual, DTOs, commands, controller, seed e `categoryColor` no ProductDto resolvido junto com o nome. Etiquetas coloridas em Produtos e Estoque, icone colorido em Categorias e seletor em radiogroup no formulario. `JsonStringEnumConverter` na API. 82/82 backend, 42/42 Vitest, 8/8 E2E. | Tres armadilhas encontradas: (1) enum serializava como numero, entao o front recebia `0` e caia na cor default sem erro; corrigido na API e nas opcoes do cliente de teste (15 testes quebraram ate centralizar em `HttpClientExtensions.Json`). (2) O `content` do tailwind.config listava pages/components/app e nao src/lib, onde a paleta ficou — as classes nunca eram geradas e as etiquetas saiam sem fundo, sem erro de build; glob trocado por `./src/**`. (3) Categorias ja gravadas nao tem o campo e caem no default do enum (Violet), por isso ele e o primeiro valor; as quatro do banco receberam cores distintas via API. Nenhum teste automatizado pegaria (1) ou (2): cor nao e verificada por eles. |
+| 01/09 ~02h30 | Ordenacao no Estoque | Colunas Produto, Categoria e Estoque ordenaveis na pagina de Estoque, no cliente (a pagina carrega a lista inteira, entao nao ha o risco que obrigou Produtos a ordenar no banco). Situacao ficou de fora por derivar da quantidade. `components/ui/sortable-head.tsx` extraido: as tres tabelas usavam copias quase identicas do mesmo cabecalho. 44/44 Vitest, 8/8 E2E. | O componente e generico na coluna, servindo tanto para ordenacao via API (Produtos) quanto em memoria (Estoque e dashboard). No teste do `aria-sort`, buscar o `columnheader` pelo nome falhou: o nome acessivel e computado de forma diferente no jsdom e no navegador — a assercao passou a ancorar no botao e subir ate o `th`. |
 | | | | |
