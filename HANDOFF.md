@@ -221,6 +221,14 @@ atualizado junto. Commits locais, ainda sem push/integração à `main` nesta se
       E2E completos**, TypeScript e lint aprovados; **6/6 serviços healthy** com o
       frontend já rebuildado contendo a correção.
 
+- [x] **Compressão de responses (31/08):** `gzip` habilitado no Nginx para JSON,
+      `problem+json`, CSS, JS, XML e SVG, com `gzip_proxied any` (sem ele o Nginx não
+      comprime nada vindo de `proxy_pass`) e `gzip_vary on` para emitir
+      `Vary: Accept-Encoding`. Item da seção **Diferenciais > Performance** do README
+      oficial, que não estava mapeado. Medido via Nginx real: `/api/products?pageSize=50`
+      caiu de 4009 para 885 bytes (-78%), payload idêntico após descompressão.
+      `nginx -t` aprovado; nenhuma alteração em C#, frontend ou autenticação.
+
 ### Pendente
 
 | # | Bloco | Status |
@@ -241,6 +249,7 @@ atualizado junto. Commits locais, ainda sem push/integração à `main` nesta se
 | 13 | Dashboard: filtros e ordenação da tabela de estoque baixo | ✅ Feito — 25/25 Vitest + novo E2E desktop/mobile |
 | 14 | Refinamento do cabeçalho mobile solicitado por Samuel | ✅ Feito — marca/menu e identificação/saída separados; 25/25 + 7/7 |
 | 15 | Correção: menu hamburger sempre à esquerda ao trocar de página | ✅ Feito — ordem fixa menu → marca; 25/25 Vitest + 7/7 E2E |
+| 16 | Diferenciais: compressão de responses (gzip no Nginx) | ✅ Feito — -78% no payload, `Vary` correto |
 
 **Próximo passo imediato:** integrar/publicar os commits de `codex/completion` no
 GitHub e gravar o **vídeo de 5–10 minutos** (gravação humana, nenhuma
@@ -754,4 +763,5 @@ Preencher ao fim de cada bloco. Ajuda a próxima ferramenta a saber onde parou e
 | 31/08 ~08h34 | Dashboard: filtros e ordenação | Busca por nome sem distinção de acentos, categoria, contador, limpar filtros e ordenação bidirecional nas três colunas. Menor estoque primeiro; mobile com categoria sob o nome e seletor de ordenação. Opera sobre a lista completa já carregada, sem alterar o cache. 25/25 Vitest, TypeScript/lint/build Docker e novo E2E desktop/320px passando; inspeção visual desktop e console sem erros. Guia E2E atualizado. | Nenhuma mudança na API ou autenticação. Próximo: composição do cabeçalho mobile e regressão E2E completa. Publicação dos commits e vídeo humano continuam pendentes. |
 | 31/08 ~08h42 | Cabeçalho mobile + regressão | Marca/menu na primeira linha; avatar, nome/roles e saída com texto na segunda. Separador, alinhamento e áreas de toque de 44px; desktop preservado. 25/25 Vitest + 7/7 E2E completos, TypeScript/lint/build Docker aprovados; 6/6 healthy. DOM e medidas em 320/390/1280px sem overflow ou sobreposição, console sem erros. README com recursos e contagens atuais. | Screenshot integrado indisponível na conferência final; layout conferido por DOM/medidas e regressão E2E. Sem mudanças no drawer, autenticação, API ou permissões. Publicação dos commits e vídeo humano pendentes; demais extras não selecionados. |
 | 31/08 ~08h52 | Correção do menu mobile à esquerda | Linha mobile do cabeçalho compartilhado agora renderiza menu hamburger antes da marca, sem `justify-between`; o botão permanece à esquerda ao trocar entre Dashboard, Produtos e Categorias. 25/25 Vitest, TypeScript e lint aprovados; 7/7 E2E completos contra o stack real (6/6 containers healthy). | Nenhuma mudança em drawer, rotas, autenticação, API ou permissões. Screenshot integrado indisponível; posição conferida por DOM e regressão E2E. Publicação dos commits e vídeo humano continuam pendentes; demais extras não selecionados. |
+| 31/08 ~09h10 | Diferenciais: gzip | Auditoria do README oficial revelou que "Diferenciais" é uma seção separada de "Pontos Extras (Opcionais)" e que CLAUDE.md/HANDOFF fundiram as duas, tratando itens não-opcionais como extras. Primeiro item fechado: compressão de responses no Nginx (`gzip_proxied any` + `gzip_vary on`) para JSON/problem+json/CSS/JS/XML/SVG. Validado com `nginx -t` e medição real via proxy: 4009 → 885 bytes (-78%), conteúdo idêntico ao não-comprimido. | Cobertura backend medida em 87,51% (acima dos 85% exigidos em Diferenciais, onde o item realmente está — não em Pontos Extras). Lacunas remanescentes de Diferenciais: métricas customizadas, monitoring de performance, health check do Keycloak, integração de todos os endpoints, testes de mutação, Redis, lazy loading e exemplos no Swagger. |
 | | | | |
