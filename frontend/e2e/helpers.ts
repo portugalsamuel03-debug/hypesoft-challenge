@@ -4,7 +4,7 @@ type Role = "Admin" | "Manager" | "User";
 
 export async function login(page: Page, role: Role) {
   await page.goto("/");
-  await page.getByRole("button", { name: "Entrar com Keycloak" }).click();
+  await page.getByRole("button", { name: "Entrar" }).click();
   await page.getByRole("textbox", { name: "Username or email" }).fill(
     process.env[`E2E_${role.toUpperCase()}_EMAIL`] ?? `${role.toLowerCase()}@hypesoft.com`,
   );

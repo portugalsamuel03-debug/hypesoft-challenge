@@ -5,7 +5,7 @@ import { expectNoPageOverflow, login, navigate } from "./helpers";
 test("rotas privadas redirecionam usuários sem sessão", async ({ page }) => {
   await page.goto("/products");
   await expect(page).toHaveURL(/\/login(?:\?|$)/);
-  await expect(page.getByRole("button", { name: "Entrar com Keycloak" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Entrar" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Produtos", exact: true })).toHaveCount(0);
 });
 

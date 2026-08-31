@@ -283,6 +283,15 @@ atualizado junto. Commits locais, ainda sem push/integração à `main` nesta se
       para métricas customizadas e testes de mutação — os dois itens de
       Diferenciais que restam em aberto.
 
+- [x] **Rótulo do botão de login (31/08):** "Entrar com Keycloak" virou **"Entrar"**.
+      Keycloak é infraestrutura e não precisa aparecer na chamada principal; a nota
+      logo abaixo continua dizendo que o redirecionamento é para a autenticação do
+      Keycloak, então a integração segue explícita na tela e no vídeo. Os dois
+      seletores de E2E que dependiam do texto antigo (`catalog.spec.ts` e
+      `helpers.ts`) foram atualizados juntos. **25/25 Vitest + 7/7 E2E**,
+      TypeScript e lint aprovados; frontend rebuildado e healthy. Nenhuma mudança
+      no `signIn("keycloak")`, no provider OIDC ou nas permissões.
+
 ### Pendente
 
 | # | Bloco | Status |
@@ -308,6 +317,7 @@ atualizado junto. Commits locais, ainda sem push/integração à `main` nesta se
 | 18 | Identidade visual: tema de login do Keycloak | ✅ Feito — marca e violeta no Keycloak; 7/7 E2E |
 | 19 | Dashboard: chips de proporção nos cards de métrica | ✅ Feito — dado real, sem tendência inventada |
 | 20 | Diferenciais: health checks detalhados de todos os serviços | ✅ Feito — Keycloak + Mongo, JSON por check |
+| 21 | UX: rótulo do botão de login sem nome de infraestrutura | ✅ Feito — "Entrar"; nota preserva a menção |
 
 **Próximo passo imediato:** integrar/publicar os commits de `codex/completion` no
 GitHub e gravar o **vídeo de 5–10 minutos** (gravação humana, nenhuma
@@ -827,4 +837,5 @@ Preencher ao fim de cada bloco. Ajuda a próxima ferramenta a saber onde parou e
 | 31/08 ~10h15 | Cards de métrica com chip | Chip ao lado de cada número, seguindo a composição do ShopSense. Sem serie historica no dominio, os chips mostram proporcoes reais do proprio payload — categorias, valor medio por produto e percentual do catalogo em estoque baixo — em vez de variacao mensal fabricada. Badge "N categorias" removido do cabecalho do grafico por duplicar o chip. 25/25 Vitest, TypeScript e lint; 1280px sem overflow. | Nenhuma mudanca na API, nos hooks ou no cache: os tres valores derivam do payload que o dashboard ja carregava. Decisao de nao inventar tendencia registrada no codigo, em comentario acima de MetricCard. |
 | 31/08 ~10h40 | Health checks detalhados | `KeycloakHealthCheck` sondando o discovery OIDC pelo endereco interno (`IHttpClientFactory`, timeout 5s). `/health/live` sem checks e `/health/ready` com tag "ready" para Mongo + Keycloak. Writer JSON com status e duracao por dependencia; excecao omitida do payload publico e mantida no Serilog. Falha real validada parando o Keycloak: readiness 503 identificando o check, liveness 200, recuperacao automatica ao voltar. Novo pacote `Microsoft.Extensions.Http` na Infrastructure. | 74/74 backend seguem passando; nenhum teste toca `/health`, entao a mudanca nao afeta a suite. Healthcheck do container da API continua em `/health/ready` — semanticamente correto, e o `depends_on` ja garante o Keycloak saudavel antes da API subir. |
 | 31/08 ~10h55 | README + fechamento da auditoria | Contagens e cobertura atualizadas (74 backend, 90,4%), comando de medicao documentado, secoes de observabilidade/performance/identidade visual e tabela "o que ficou de fora" reescrita distinguindo "Pontos Extras (Opcionais)" de "Diferenciais". Regressao final: 7/7 E2E, 25/25 Vitest, 74/74 backend, 6/6 containers healthy. | Restam em aberto de "Diferenciais": metricas customizadas/APM e testes de mutacao — ambos justificados no README. Publicacao dos commits e video humano continuam pendentes. |
+| 31/08 ~11h20 | Rotulo do botao de login | "Entrar com Keycloak" -> "Entrar", mantendo a nota abaixo que cita a autenticacao do Keycloak. Decisao de Samuel por um meio-termo: a chamada principal fala a lingua de quem usa e a integracao continua visivel na tela, inclusive para quem assistir o video rapido. Seletores de E2E atualizados nos dois arquivos que casavam pelo texto antigo. 25/25 Vitest, 7/7 E2E, TypeScript e lint. | Nenhuma alteracao em `signIn("keycloak")`, provider OIDC, roles ou middleware — so texto visivel. Comentario no codigo registra o porque, para nao parecer descuido numa leitura futura. |
 | | | | |

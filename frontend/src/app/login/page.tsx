@@ -40,7 +40,10 @@ export default function LoginPage() {
             "use server";
             await signIn("keycloak", { redirectTo: "/" });
           }}>
-            <Button type="submit" className="h-12 w-full justify-between px-5">Entrar com Keycloak <ArrowRight aria-hidden="true" className="h-4 w-4" /></Button>
+            {/* O rótulo não nomeia o provedor de identidade: Keycloak é
+                infraestrutura, e a chamada principal fala a língua de quem usa.
+                A integração continua explícita na nota logo abaixo. */}
+            <Button type="submit" className="h-12 w-full justify-between px-5">Entrar <ArrowRight aria-hidden="true" className="h-4 w-4" /></Button>
           </form>
           <p className="mt-5 text-center text-xs leading-relaxed text-muted-foreground">Você será redirecionado para a página segura<br className="hidden sm:block" /> de autenticação do Keycloak.</p>
         </div>
