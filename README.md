@@ -152,6 +152,13 @@ ambiente local — ver `.env.example`.
   Estoque baixo com busca, filtro por categoria e ordenação por produto/categoria/
   quantidade; menor estoque primeiro por padrão e seletor de ordenação no mobile.
   Todos os indicadores usam os dados reais da API, sem séries históricas fictícias.
+- **Observabilidade** — logs estruturados com Serilog e correlationId; `/health/live`
+  responde só pela vivacidade do processo e `/health/ready` checa Mongo e Keycloak
+  de verdade, devolvendo JSON com status e duração por dependência.
+- **Performance** — Output Cache autenticado de 30s com invalidação por escrita
+  ([ADR 0006](docs/adr/0006-output-cache.md)), índices em `Name`/`CategoryId`/
+  `StockQuantity`, paginação e compressão gzip no Nginx (-78% no payload de
+  produtos).
 - **Autenticação** — login via Keycloak, saída da sessão do app, rotas protegidas no
   frontend (middleware), autorização por role tanto na API
   (`[Authorize(Roles = ...)]`) quanto na UI (botões escondidos conforme a
@@ -160,6 +167,9 @@ ambiente local — ver `.env.example`.
   atrasadas durante o logout ([ADR 0007](docs/adr/0007-read-only-session-queries.md)).
   A validade fica fixa desde o login; logout SSO global e revogação de tokens
   no Keycloak não estão implementados.
+- **Identidade visual** — tela de login do Keycloak com tema próprio
+  (`infra/keycloak/themes/hypesoft`), herdando `keycloak.v2` e sobrescrevendo só as
+  cores e a marca, para o login não quebrar a identidade entre o app e o Keycloak.
 
 ## Testes
 
@@ -189,12 +199,23 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-59 testes no backend (Domain, Application/Handlers, integração dos
-endpoints, cache, invalidação e autorização) e 25 no frontend (utils, formulários,
+74 testes no backend (Domain, Application/Handlers, integração de todos os
+endpoints incluindo `GET /{id}`, validators, cache, invalidação e autorização) e 25 no frontend (utils, formulários,
 hooks, navegação mobile e filtros/ordenação do dashboard) — todos passando.
 Há também **7 cenários E2E** (Chromium desktop/mobile) com Keycloak, API e Mongo reais,
 cobrindo login, permissões, saída da sessão, CRUD, estoque, filtros/ordenação e mobile.
 Veja [como rodar e diagnosticar os E2E](docs/testing/e2e.md).
+
+Cobertura de linhas do backend em **90,4%** (branches 61,7%), acima dos 85% pedidos
+no desafio. Para medir:
+
+```bash
+dotnet test backend/Hypesoft.sln --collect:"XPlat Code Coverage"
+```
+
+`Money.ToString("C")` fica sem teste de propósito: o formato de moeda depende da
+cultura do processo e a API não fixa `InvariantGlobalization`, então um literal
+seria frágil entre máquinas.
 
 ## Decisões técnicas (ADRs)
 
@@ -216,16 +237,20 @@ entender a razão.
 
 ## O que ficou de fora
 
-Deliberadamente não implementados neste escopo, com o motivo:
+Deliberadamente não implementados neste escopo, com o motivo. Os primeiros estão
+em **"Pontos Extras (Opcionais)"** do desafio; os dois últimos são de
+**"Diferenciais"** e ficaram de fora conscientemente:
 
 | Item | Por quê |
 |---|---|
 | GraphQL | REST já atende o caso de uso; GraphQL adicionaria complexidade sem ganho neste escopo. |
 | SignalR / WebSockets | Nenhuma funcionalidade do desafio precisa de atualização em tempo real. |
 | PWA | Fora do escopo funcional pedido; não há caso de uso offline aqui. |
-| i18n | Sistema interno, público único, um idioma. |
+| i18n | A aplicação é toda em português e tem público único. A tela do Keycloak segue em inglês: localizá-la exigiria habilitar i18n no realm, o que só faria sentido junto de um i18n de verdade no app. |
+| Exportação em PDF | Nenhum relatório do escopo precisa sair da tela; o dashboard é operacional, não um documento. |
 | Redis | O Output Cache em memória atende a instância única atual; Redis e invalidação distribuída fariam sentido ao escalar horizontalmente. |
-| Cobertura de 85% via coverlet | Prioridade foi cobrir as regras de negócio e os fluxos de autorização que mais importam, não perseguir um número. |
+| Métricas customizadas / APM | Há logs estruturados com correlationId e health checks por dependência. Métricas exigiriam um coletor (Prometheus/OpenTelemetry) no Compose, e a regra do projeto foi não arriscar o `docker compose up` por observabilidade que ninguém consumiria numa avaliação local. |
+| Testes de mutação | A suíte tem 74 testes e 90,4% de cobertura; mutação seria o passo seguinte, para medir a *qualidade* dessas asserções — mas o retorno não se paga no prazo desta entrega. |
 
 ## Postman
 

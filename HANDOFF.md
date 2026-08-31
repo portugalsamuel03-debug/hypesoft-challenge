@@ -276,6 +276,13 @@ atualizado junto. Commits locais, ainda sem push/integração à `main` nesta se
       e continua indo pro Serilog. Verificado parando o Keycloak: readiness 503
       nomeando o check, liveness 200, e recuperação automática. **74/74 backend.**
 
+- [x] **README atualizado (31/08):** contagens (74 backend), cobertura de 90,4%
+      com o comando para medir, seção de observabilidade e performance (gzip,
+      health checks), tema do Keycloak e a tabela "o que ficou de fora" reescrita
+      separando "Pontos Extras (Opcionais)" de "Diferenciais", com justificativa
+      para métricas customizadas e testes de mutação — os dois itens de
+      Diferenciais que restam em aberto.
+
 ### Pendente
 
 | # | Bloco | Status |
@@ -819,4 +826,5 @@ Preencher ao fim de cada bloco. Ajuda a próxima ferramenta a saber onde parou e
 | 31/08 ~09h55 | Tema Hypesoft no Keycloak | Tema de login proprio herdando `keycloak.v2`, sobrescrevendo so `styles`. Marca vinda de `realm.displayNameHtml` (mecanismo do proprio Keycloak) e estilizada por classes reais — a tentativa anterior de esconder o nome do realm com `font-size:0` e remontar via `::before`/`::after` falhou: o no de texto continuava ocupando 24px. Assets movidos para `login/resources/` (fora dali o Keycloak devolve 404). Tokens `--pf-v5-c-form-control--*--after--BorderBottomColor` sobrescritos: a linha de foco do PatternFly e desenhada num `::after` do wrapper, nao na borda do input. 7/7 E2E com login real nas tres roles; 375px sem overflow. | Volume `./infra/keycloak/themes` montado em `/opt/keycloak/themes` — seguro porque a pasta nativa so contem um README (os temas embutidos vivem dentro do jar). Realm recriado com `--force-recreate` para reimportar `loginTheme`. Tela do Keycloak segue em ingles: localizar exigiria habilitar i18n no realm e nao foi feito nesta tarefa. |
 | 31/08 ~10h15 | Cards de métrica com chip | Chip ao lado de cada número, seguindo a composição do ShopSense. Sem serie historica no dominio, os chips mostram proporcoes reais do proprio payload — categorias, valor medio por produto e percentual do catalogo em estoque baixo — em vez de variacao mensal fabricada. Badge "N categorias" removido do cabecalho do grafico por duplicar o chip. 25/25 Vitest, TypeScript e lint; 1280px sem overflow. | Nenhuma mudanca na API, nos hooks ou no cache: os tres valores derivam do payload que o dashboard ja carregava. Decisao de nao inventar tendencia registrada no codigo, em comentario acima de MetricCard. |
 | 31/08 ~10h40 | Health checks detalhados | `KeycloakHealthCheck` sondando o discovery OIDC pelo endereco interno (`IHttpClientFactory`, timeout 5s). `/health/live` sem checks e `/health/ready` com tag "ready" para Mongo + Keycloak. Writer JSON com status e duracao por dependencia; excecao omitida do payload publico e mantida no Serilog. Falha real validada parando o Keycloak: readiness 503 identificando o check, liveness 200, recuperacao automatica ao voltar. Novo pacote `Microsoft.Extensions.Http` na Infrastructure. | 74/74 backend seguem passando; nenhum teste toca `/health`, entao a mudanca nao afeta a suite. Healthcheck do container da API continua em `/health/ready` — semanticamente correto, e o `depends_on` ja garante o Keycloak saudavel antes da API subir. |
+| 31/08 ~10h55 | README + fechamento da auditoria | Contagens e cobertura atualizadas (74 backend, 90,4%), comando de medicao documentado, secoes de observabilidade/performance/identidade visual e tabela "o que ficou de fora" reescrita distinguindo "Pontos Extras (Opcionais)" de "Diferenciais". Regressao final: 7/7 E2E, 25/25 Vitest, 74/74 backend, 6/6 containers healthy. | Restam em aberto de "Diferenciais": metricas customizadas/APM e testes de mutacao — ambos justificados no README. Publicacao dos commits e video humano continuam pendentes. |
 | | | | |
