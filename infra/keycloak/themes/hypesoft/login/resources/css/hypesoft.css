@@ -53,10 +53,13 @@ html.login-pf body#keycloak-bg {
   text-shadow: none !important;
 }
 
+/* Medidas espelham o componente Brand do app (frontend/src/components/layout/
+   brand.tsx): simbolo 36x32, wordmark 23px, gap 12px. Divergir faz a marca
+   parecer que muda de tamanho ao passar do app para o Keycloak. */
 .hs-brand {
   display: inline-flex;
   align-items: center;
-  font-size: 1.6rem;
+  font-size: 1.4375rem;
   font-weight: 600;
   letter-spacing: -0.02em;
   text-transform: none;
@@ -66,7 +69,7 @@ html.login-pf body#keycloak-bg {
 .hs-brand__mark {
   width: 2.25rem;
   height: 2rem;
-  margin-right: 0.6rem;
+  margin-right: 0.75rem;
   background: url("../img/hypesoft-symbol.svg") center / contain no-repeat;
 }
 
@@ -223,6 +226,14 @@ a.hs-brand:focus-visible {
    alinhar pela borda esquerda do input, senao a leitura de "qual rotulo
    pertence a qual campo" se perde. */
 @media (max-width: 768px) {
+  /* O .pf-v5-c-login ja ocupa a altura da viewport, mas com align-items normal
+     o conteudo encosta no topo e sobra um terco de tela vazio embaixo. Centrar
+     verticalmente alinha esta tela com o login do app, que centraliza o bloco
+     no espaco restante. */
+  .pf-v5-c-login {
+    align-items: center !important;
+  }
+
   #kc-page-title {
     text-align: center !important;
   }

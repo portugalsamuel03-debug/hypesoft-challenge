@@ -334,6 +334,16 @@ atualizado junto. Commits locais, ainda sem push/integração à `main` nesta se
       fundo, quatro bordas e outline, incluindo `::before`/`::after`): **zero azuis
       restantes**. **7/7 E2E**.
 
+- [x] **Keycloak: centralização vertical e marca alinhada ao app (31/08):** duas
+      divergências apontadas por Samuel e confirmadas por medição. (1) No mobile o
+      cartão ficava no topo (117px) com **320px vazios abaixo** — o
+      `.pf-v5-c-login` já ocupa a viewport, mas com `align-items: normal`. Passou a
+      centralizar até 768px: **160px acima e 160px abaixo**. (2) A marca parecia
+      mudar de tamanho entre as telas: símbolo já era idêntico (36×32), mas o
+      wordmark era 25,6px contra 23px do app e o gap 9,6px contra 12px. Agora as
+      três medidas espelham `brand.tsx`. Desktop inalterado (122/122, já
+      centralizado pela própria PF). **7/7 E2E**, 375px sem overflow.
+
 ### Pendente
 
 | # | Bloco | Status |
@@ -364,6 +374,7 @@ atualizado junto. Commits locais, ainda sem push/integração à `main` nesta se
 | 23 | Keycloak: espaçamento de rótulos, mobile e marca clicável | ✅ Feito — 0px → 11px, título centrado, marca com link |
 | 24 | Keycloak: divisória escura do "mostrar senha" | ✅ Feito — removida; toggle e rótulo preservados |
 | 25 | Keycloak: azul residual no foco do "mostrar senha" | ✅ Feito — violeta nos 3 estados; varredura sem azuis |
+| 26 | Keycloak: centralização no mobile e marca igual à do app | ✅ Feito — 160/160px; wordmark 23px e gap 12px |
 
 **Próximo passo imediato:** integrar/publicar os commits de `codex/completion` no
 GitHub e gravar o **vídeo de 5–10 minutos** (gravação humana, nenhuma
@@ -888,4 +899,5 @@ Preencher ao fim de cada bloco. Ajuda a próxima ferramenta a saber onde parou e
 | 31/08 ~12h10 | Keycloak: rotulos, mobile e marca clicavel | Rotulos colados no campo (0px) corrigidos para 11px — causa era o markup do proprio Keycloak, que omite o wrapper `.pf-v5-c-form__group-label` alvo do padding do PatternFly, e nao o tema. Titulo do cartao centralizado ate 768px, com os rotulos mantidos a esquerda para nao quebrar a associacao rotulo-campo. Marca virou link para o app via `displayNameHtml`; sanitizador preservou o `<a>` e adicionou `rel="nofollow"`. 7/7 E2E, 375px sem overflow. | A primeira medicao do gap usou `getBoundingClientRect().bottom` do rotulo, que inclui o padding e por isso reportava 0 mesmo apos a correcao; refeita com `Range.selectNodeContents` sobre o texto. A regra generica `a { color }` do tema pintava a marca de violeta — resolvida com override especifico. Clique no link nao pode ser exercitado: o painel do navegador travou; verificado por `href` e nome acessivel. |
 | 31/08 ~12h25 | Divisoria do "mostrar senha" | `border-left` quase preto do `.pf-v5-c-input-group__item` removido — vinha do tema padrao do PatternFly, nao dos tokens da marca, e destoava num campo que e so sublinhado. Toggle de visibilidade reverificado apos a mudanca (`password -> text -> password`) e rotulo acessivel "Show password" intacto. 7/7 E2E. | Area do botao do olho e 50x36px, abaixo dos 44px de alvo de toque usados no app; e o padrao do controle do Keycloak e nao foi alterado nesta tarefa. |
 | 31/08 ~12h45 | Azul residual do "mostrar senha" | Tokens `--pf-v5-c-button--m-control--{hover,focus,active}--after--BorderBottomColor` sobrescritos para violeta; linha em repouso no cinza da borda e icone acompanhando. Os tokens do botao sao distintos dos do `form-control`, por isso a correcao anterior nao alcancava este ponto. Varredura de cores computadas em toda a pagina (7 propriedades x elementos x pseudo-elementos) retornou zero azuis. 7/7 E2E. | O primeiro detector de azul classificava o violeta da marca como azul (b=255 dominante); refeito exigindo verde alto, que separa o azul do PatternFly (31,167,248) do violeta (125,0,255). |
+| 31/08 ~13h05 | Keycloak centralizado e marca alinhada | Cartao centralizado verticalmente ate 768px (`align-items: center` no `.pf-v5-c-login`, que ja tinha a altura da viewport mas alinhava ao topo): de 117px/320px vazios para 160px/160px. Wordmark de 25,6px para 23px e gap de 9,6px para 12px, espelhando `brand.tsx` — o simbolo ja era 36x32 nos dois. Desktop preservado (122/122). 7/7 E2E. | As medidas da marca agora estao duplicadas em dois lugares (CSS do tema e componente React) por serem stacks distintas; comentario no CSS aponta o arquivo de origem para quem for alterar. |
 | | | | |
