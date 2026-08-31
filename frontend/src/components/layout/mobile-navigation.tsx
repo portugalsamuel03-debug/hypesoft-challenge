@@ -6,6 +6,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { Menu, X } from "lucide-react";
 
 import { NavigationLinks } from "@/components/layout/navigation-links";
+import { Brand, WorkspaceNote } from "@/components/layout/brand";
 import { Button } from "@/components/ui/button";
 
 export function MobileNavigation() {
@@ -33,10 +34,11 @@ export function MobileNavigation() {
         </Button>
       </Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/50" />
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-foreground/30 backdrop-blur-sm" />
         <Dialog.Content className="fixed inset-y-0 left-0 z-50 flex h-dvh w-[min(20rem,85vw)] flex-col overflow-y-auto bg-sidebar text-sidebar-foreground shadow-xl">
           <div className="flex min-h-16 items-center justify-between gap-3 px-4">
-            <Dialog.Title className="text-lg font-semibold">Menu de navegação</Dialog.Title>
+            <Brand />
+            <Dialog.Title className="sr-only">Menu de navegação</Dialog.Title>
             <Dialog.Close asChild>
               <Button variant="ghost" size="icon" className="h-11 w-11 shrink-0" aria-label="Fechar menu">
                 <X aria-hidden="true" className="h-5 w-5" />
@@ -45,7 +47,7 @@ export function MobileNavigation() {
           </div>
           <Dialog.Description className="sr-only">Acesse o dashboard, os produtos e as categorias.</Dialog.Description>
           <NavigationLinks onNavigate={() => setOpen(false)} />
-          <p className="px-6 py-4 text-xs text-sidebar-muted">Hypesoft &copy; 2026</p>
+          <WorkspaceNote />
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

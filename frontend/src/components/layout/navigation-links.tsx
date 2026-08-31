@@ -16,7 +16,8 @@ export function NavigationLinks({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
 
   return (
-    <nav aria-label="Navegação principal" className="flex-1 space-y-1 px-3 py-4">
+    <nav aria-label="Navegação principal" className="flex-1 space-y-1.5 px-4 py-6">
+      <p className="px-3 pb-3 text-[10px] font-medium uppercase tracking-[0.16em] text-sidebar-muted">Workspace</p>
       {navItems.map(({ href, label, icon: Icon }) => (
         <Link
           key={href}
@@ -24,12 +25,13 @@ export function NavigationLinks({ onNavigate }: { onNavigate?: () => void }) {
           onClick={onNavigate}
           aria-current={pathname === href ? "page" : undefined}
           className={cn(
-            "flex min-h-11 items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
-            pathname === href ? "bg-sidebar-accent text-white" : "text-sidebar-muted hover:bg-sidebar-accent hover:text-white",
+            "group flex min-h-12 items-center gap-3 rounded-lg px-3 py-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+            pathname === href ? "bg-sidebar-accent text-primary" : "text-sidebar-muted hover:bg-muted hover:text-sidebar-foreground",
           )}
         >
-          <Icon aria-hidden="true" className="h-4 w-4" />
+          <Icon aria-hidden="true" className="h-[18px] w-[18px]" />
           {label}
+          {pathname === href && <span aria-hidden="true" className="ml-auto h-1.5 w-1.5 rounded-full bg-primary" />}
         </Link>
       ))}
     </nav>

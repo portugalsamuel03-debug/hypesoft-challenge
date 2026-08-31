@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ChevronLeft, ChevronRight, Pencil, Plus, Trash2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Package, Pencil, Plus, Search, Trash2 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { DataState } from "@/components/ui/data-state";
+import { PageHeading } from "@/components/layout/page-heading";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -40,7 +42,7 @@ export default function ProductsPage() {
   }, [searchInput]);
 
   const { data: categories } = useCategories();
-  const { data, isLoading } = useProducts({
+  const { data, isLoading, isError, refetch } = useProducts({
     page,
     pageSize: PAGE_SIZE,
     search: search || undefined,
@@ -122,48 +124,51 @@ export default function ProductsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="text-2xl font-semibold">Produtos</h1>
-          <p className="text-sm text-muted-foreground">Gerencie o catálogo e o estoque</p>
-        </div>
-        {canManage && (
+      <PageHeading eyebrow="Catálogo" title="Produtos" description="Organize seus produtos e mantenha o estoque em dia." action={
+        canManage && (
           <Button onClick={openCreate}>
-            <Plus className="h-4 w-4" /> Novo produto
+            <Plus aria-hidden="true" className="h-4 w-4" /> Novo produto
           </Button>
-        )}
-      </div>
+        )
+      } />
 
-      <div className="flex flex-col gap-3 sm:flex-row">
-        <Input
-          aria-label="Buscar produtos por nome"
-          placeholder="Buscar por nome..."
-          value={searchInput}
-          onChange={(e) => setSearchInput(e.target.value)}
-          className="sm:max-w-xs"
-        />
-        <Select
-          value={categoryId}
-          onValueChange={(value) => {
-            setCategoryId(value);
-            setPage(1);
-          }}
-        >
-          <SelectTrigger aria-label="Filtrar por categoria" className="sm:max-w-xs">
-            <SelectValue placeholder="Todas as categorias" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL_CATEGORIES}>Todas as categorias</SelectItem>
-            {categories?.map((category) => (
-              <SelectItem key={category.id} value={category.id}>
-                {category.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
+      <Card className="overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-5">
+          <div className="flex items-center gap-2.5"><h2 className="text-sm font-semibold">Catálogo de produtos</h2>{data && <Badge variant="secondary" className="font-medium">{data.totalCount}</Badge>}</div>
+          {canManage && <p className="text-xs text-muted-foreground">Clique na quantidade para atualizar o estoque</p>}
+        </div>
+        <div className="flex flex-col gap-3 p-5 sm:flex-row">
+          <div className="relative flex-1 sm:max-w-sm">
+            <Search aria-hidden="true" className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-muted-foreground" />
+            <Input
+              aria-label="Buscar produtos por nome"
+              placeholder="Buscar por nome..."
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              className="bg-background pl-10"
+            />
+          </div>
+          <Select
+            value={categoryId}
+            onValueChange={(value) => {
+              setCategoryId(value);
+              setPage(1);
+            }}
+          >
+            <SelectTrigger aria-label="Filtrar por categoria" className="sm:max-w-[220px]">
+              <SelectValue placeholder="Todas as categorias" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL_CATEGORIES}>Todas as categorias</SelectItem>
+              {categories?.map((category) => (
+                <SelectItem key={category.id} value={category.id}>
+                  {category.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
 
-      <Card>
         <CardContent className="p-0">
           <Table className="min-w-[600px]">
             <TableHeader>
@@ -178,41 +183,47 @@ export default function ProductsPage() {
             <TableBody>
               {isLoading ? (
                 <TableRow>
-                  <TableCell colSpan={5} className="text-center text-sm text-muted-foreground">
-                    Carregando...
+                  <TableCell colSpan={canManage ? 5 : 4}>
+                    <DataState kind="loading" message="Carregando..." />
+                  </TableCell>
+                </TableRow>
+              ) : isError ? (
+                <TableRow>
+                  <TableCell colSpan={canManage ? 5 : 4}>
+                    <DataState kind="error" message="Não foi possível carregar os produtos." onRetry={() => void refetch()} />
                   </TableCell>
                 </TableRow>
               ) : data?.items.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={5} className="text-center text-sm text-muted-foreground">
-                    Nenhum produto encontrado.
+                  <TableCell colSpan={canManage ? 5 : 4}>
+                    <DataState kind="empty" message="Nenhum produto encontrado." />
                   </TableCell>
                 </TableRow>
               ) : (
                 data?.items.map((product) => (
                   <TableRow key={product.id}>
-                    <TableCell className="font-medium">{product.name}</TableCell>
-                    <TableCell className="text-muted-foreground">{product.categoryName ?? "—"}</TableCell>
-                    <TableCell className="text-right">{formatCurrency(product.price)}</TableCell>
+                    <TableCell className="font-medium"><span className="flex items-center gap-3"><span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-accent text-primary"><Package className="h-[18px] w-[18px]" /></span><span className="min-w-[120px] max-w-sm break-words">{product.name}</span></span></TableCell>
+                    <TableCell><Badge variant="secondary" className="whitespace-nowrap rounded-md font-normal">{product.categoryName ?? "—"}</Badge></TableCell>
+                    <TableCell className="whitespace-nowrap text-right font-medium tabular-nums">{formatCurrency(product.price)}</TableCell>
                     <TableCell className="text-right">
                       <button
                         onClick={() => canManage && openStockDialog(product)}
                         disabled={!canManage}
-                        className={cn("rounded", canManage && "cursor-pointer underline-offset-2 hover:underline")}
+                        className={cn("min-h-11 min-w-11 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", canManage && "cursor-pointer underline-offset-2 hover:underline")}
                         title={canManage ? "Atualizar estoque" : undefined}
                       >
-                        <Badge variant={product.isLowStock ? "destructive" : "secondary"}>{product.stockQuantity}</Badge>
+                        <Badge variant={product.isLowStock ? "warning" : "success"} className="gap-1.5 font-medium tabular-nums"><span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current" />{product.stockQuantity}</Badge>
                       </button>
                     </TableCell>
                     {canManage && (
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-1">
-                          <Button variant="ghost" size="icon" onClick={() => openEdit(product)} title="Editar">
-                            <Pencil className="h-4 w-4" />
+                          <Button variant="ghost" size="icon" onClick={() => openEdit(product)} title="Editar" aria-label="Editar">
+                            <Pencil aria-hidden="true" className="h-4 w-4 text-muted-foreground" />
                           </Button>
                           {isAdmin && (
-                            <Button variant="ghost" size="icon" onClick={() => handleDelete(product)} title="Excluir">
-                              <Trash2 className="h-4 w-4 text-destructive" />
+                            <Button variant="ghost" size="icon" onClick={() => handleDelete(product)} title="Excluir" aria-label="Excluir">
+                              <Trash2 aria-hidden="true" className="h-4 w-4 text-destructive" />
                             </Button>
                           )}
                         </div>
@@ -224,28 +235,29 @@ export default function ProductsPage() {
             </TableBody>
           </Table>
         </CardContent>
-      </Card>
 
-      {data && data.totalCount > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground">
-          <span>
-            Página {data.page} de {totalPages} &middot; {data.totalCount} produto(s)
-          </span>
-          <div className="flex gap-2">
-            <Button variant="outline" size="icon" aria-label="Página anterior" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
-              <ChevronLeft className="h-4 w-4" />
-            </Button>
-            <Button variant="outline" size="icon" aria-label="Próxima página" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>
-              <ChevronRight className="h-4 w-4" />
-            </Button>
+        {data && data.totalCount > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t px-5 py-4 text-xs text-muted-foreground">
+            <span>
+              Página {data.page} de {totalPages} &middot; {data.totalCount} produto(s)
+            </span>
+            <div className="flex gap-2">
+              <Button variant="outline" size="icon" aria-label="Página anterior" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
+                <ChevronLeft className="h-4 w-4" />
+              </Button>
+              <Button variant="outline" size="icon" aria-label="Próxima página" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+            </div>
           </div>
-        </div>
-      )}
+        )}
+      </Card>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{editing ? "Editar produto" : "Novo produto"}</DialogTitle>
+            <DialogDescription>{editing ? "Atualize as informações do produto no catálogo." : "Preencha os dados para adicionar um produto ao catálogo."}</DialogDescription>
           </DialogHeader>
           <ProductForm
             mode={editing ? "edit" : "create"}
@@ -271,6 +283,7 @@ export default function ProductsPage() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Atualizar estoque — {stockDialogProduct?.name}</DialogTitle>
+            <DialogDescription>Informe a quantidade atual disponível deste produto.</DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-3">
             <label htmlFor="stock-quantity" className="text-sm font-medium">Quantidade em estoque</label>

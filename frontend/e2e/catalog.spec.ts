@@ -25,8 +25,18 @@ for (const role of ["Manager", "User"] as const) {
 
 test("sair remove a sessão e volta a proteger as rotas", async ({ page }) => {
   await login(page, "User");
+  // Leituras autenticadas não devem reemitir cookies: isso restaurava a sessão
+  // quando um getSession/prefetch terminava durante o logout (ADR 0007).
+  for (const path of ["/api/auth/session", "/categories"]) {
+    const read = await page.request.get(path);
+    expect(read.status()).toBe(200);
+    expect(Boolean(read.headers()["set-cookie"])).toBe(false);
+  }
   await page.getByRole("button", { name: "Sair", exact: true }).click();
   await expect(page).toHaveURL(/\/login(?:\?|$)/);
+  const session = await page.request.get("/api/auth/session");
+  // Booleano evita imprimir dados/tokens de sessão se houver uma regressão.
+  expect((await session.json()) === null).toBe(true);
   await page.goto("/categories");
   await expect(page).toHaveURL(/\/login(?:\?|$)/);
 });

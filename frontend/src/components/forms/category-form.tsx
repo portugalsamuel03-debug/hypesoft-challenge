@@ -36,13 +36,13 @@ export function CategoryForm({ defaultValues, onSubmit, isSubmitting, submitErro
     <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
         <Label htmlFor="name">Nome</Label>
-        <Input id="name" {...register("name")} aria-invalid={!!errors.name} />
+        <Input id="name" placeholder="Ex.: Informática" {...register("name")} aria-invalid={!!errors.name} />
         {errors.name && <p className="text-xs text-destructive">{errors.name.message}</p>}
       </div>
 
       <div className="flex flex-col gap-2">
         <Label htmlFor="description">Descrição</Label>
-        <Textarea id="description" {...register("description")} />
+        <Textarea id="description" placeholder="Descreva esta categoria (opcional)" {...register("description")} aria-invalid={!!errors.description} />
         {errors.description && <p className="text-xs text-destructive">{errors.description.message}</p>}
       </div>
 

@@ -14,7 +14,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <Sidebar />
         <div className="flex min-w-0 flex-1 flex-col">
           <Header userName={session?.user?.name ?? session?.user?.email ?? "Usuário"} roles={session?.roles ?? []} />
-          <main className="min-w-0 flex-1 p-4 sm:p-6">{children}</main>
+          <main id="main-content" tabIndex={-1} className="mx-auto w-full min-w-0 max-w-[1600px] flex-1 p-4 py-6 sm:p-6 lg:p-8">{children}</main>
         </div>
       </div>
     </Providers>

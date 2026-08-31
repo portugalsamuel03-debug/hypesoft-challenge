@@ -76,16 +76,17 @@ export function ProductForm({ mode, categories, defaultValues, onSubmit, isSubmi
     <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
         <Label htmlFor="name">Nome</Label>
-        <Input id="name" {...register("name")} aria-invalid={!!errors.name} />
+        <Input id="name" placeholder="Ex.: Teclado sem fio" {...register("name")} aria-invalid={!!errors.name} />
         {errors.name && <p className="text-xs text-destructive">{errors.name.message}</p>}
       </div>
 
       <div className="flex flex-col gap-2">
         <Label htmlFor="description">Descrição</Label>
-        <Textarea id="description" {...register("description")} />
+        <Textarea id="description" placeholder="Adicione os detalhes do produto (opcional)" {...register("description")} aria-invalid={!!errors.description} />
+        {errors.description && <p className="text-xs text-destructive">{errors.description.message}</p>}
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4 min-[360px]:grid-cols-2">
         <div className="flex flex-col gap-2">
           <Label htmlFor="price">Preço (R$)</Label>
           <Input id="price" type="number" step="0.01" min="0" {...register("price")} aria-invalid={!!errors.price} />

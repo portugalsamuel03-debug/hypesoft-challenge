@@ -27,6 +27,14 @@ baixo, dashboard com métricas e gráfico, e login via Keycloak (OAuth2/OIDC)
 com três roles (`Admin`, `Manager`, `User`) cada uma com um nível de acesso
 diferente na API e na interface.
 
+Interface clara inspirada na organização do [ShopSense](https://dribbble.com/shots/24351485-ShopSense-Sales-Dashboard),
+com violeta `#7D00FF`, tipografia Geist local e símbolo Hypesoft no login,
+na navegação e no ícone do app. O [SVG original](https://www.hypesoft.com.br/icon.svg)
+é servido pelo próprio frontend; não depende do site da marca em runtime.
+Uso de identidade visual para este desafio técnico, sem apresentar a aplicação
+como produto oficial da Hypesoft. Origem registrada em
+[brand/README.md](frontend/public/brand/README.md).
+
 ## Stack
 
 | Camada | Tecnologias |
@@ -139,11 +147,16 @@ ambiente local — ver `.env.example`.
   produto); produtos com menos de 10 unidades aparecem como "estoque baixo".
 - **Dashboard** — total de produtos, valor total em estoque
   (Σ preço × quantidade), lista de estoque baixo, gráfico de produtos por
-  categoria.
-- **Autenticação** — login/logout via Keycloak, rotas protegidas no
+  categoria e proporção de produtos com estoque regular (10 ou mais unidades).
+  Todos os indicadores usam os dados reais da API, sem séries históricas fictícias.
+- **Autenticação** — login via Keycloak, saída da sessão do app, rotas protegidas no
   frontend (middleware), autorização por role tanto na API
   (`[Authorize(Roles = ...)]`) quanto na UI (botões escondidos conforme a
   role — só de UX, quem garante é a API).
+  Consultas não renovam o cookie, para impedir restauração da sessão por respostas
+  atrasadas durante o logout ([ADR 0007](docs/adr/0007-read-only-session-queries.md)).
+  A validade fica fixa desde o login; logout SSO global e revogação de tokens
+  no Keycloak não estão implementados.
 
 ## Testes
 
@@ -190,6 +203,7 @@ Decisões que fugiram do caminho óbvio, com o porquê, ficam registradas em
 - [0004 — Provider Keycloak manual no NextAuth (sem discovery automático)](docs/adr/0004-nextauth-manual-oauth-endpoints.md)
 - [0005 — Testes de integração com Testcontainers + auth fake](docs/adr/0005-integration-tests-testcontainers.md)
 - [0006 — Output Cache autenticado em memória](docs/adr/0006-authenticated-catalog-output-cache.md)
+- [0007 — Consultas de sessão sem renovação de cookies](docs/adr/0007-read-only-session-queries.md)
 
 O [HANDOFF.md](HANDOFF.md) tem o histórico bloco a bloco do desenvolvimento,
 incluindo os problemas não-óbvios encontrados no caminho (e como foram

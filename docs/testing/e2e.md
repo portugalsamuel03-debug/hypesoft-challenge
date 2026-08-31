@@ -43,6 +43,16 @@ O teste de saída verifica a sessão **do app**, não revogação de tokens ou l
 SSO no Keycloak. Desktop usa Chromium em 1280×800; mobile usa Chromium com toque e
 viewport inicial 390×844. A suíte não representa teste em um dispositivo iOS físico.
 
+O cenário de saída também verifica que as leituras autenticadas da sessão e de uma
+rota privada não emitem `Set-Cookie`, e que `/api/auth/session` retorna `null` depois
+do logout. Isso cobre a regressão de respostas concorrentes que restauravam o cookie
+durante a saída. A sessão tem expiração fixa desde o login, sem renovação por leitura
+([ADR 0007](../adr/0007-read-only-session-queries.md)). Para repetir esse cenário:
+
+```bash
+npm run test:e2e -- --project=desktop --grep "sair remove" --repeat-each=12
+```
+
 ## Dados, configuração e diagnóstico
 
 Os defaults são os usuários públicos do realm de demonstração. Para alterar portas,

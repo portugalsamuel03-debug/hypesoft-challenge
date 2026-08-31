@@ -2,43 +2,45 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Tokens no formato HSL "H S% L%" (sem hsl() em volta) é convenção do
-   shadcn/ui: permite compor opacidade com hsl(var(--x) / 0.5) direto no
-   Tailwind. Só tema claro por design — a "sidebar escura" do padrão
-   ShopSense é um bloco de cor fixo, não um dark mode alternável. */
+/* Tema claro com o violeta #7D00FF do símbolo Hypesoft.
+   Tokens HSL mantêm superfícies, estados e gráficos consistentes. */
 @layer base {
   :root {
-    --background: 210 20% 98%;
-    --foreground: 222 47% 11%;
+    --background: 240 20% 98%;
+    --foreground: 248 20% 15%;
 
     --card: 0 0% 100%;
-    --card-foreground: 222 47% 11%;
+    --card-foreground: 248 20% 15%;
 
-    --primary: 221 83% 53%;
-    --primary-foreground: 210 40% 98%;
+    --primary: 269.4 100% 50%;
+    --primary-foreground: 0 0% 100%;
 
-    --secondary: 210 40% 96%;
-    --secondary-foreground: 222 47% 11%;
+    --secondary: 255 25% 96%;
+    --secondary-foreground: 248 20% 30%;
 
-    --muted: 210 40% 96%;
-    --muted-foreground: 215 16% 47%;
+    --muted: 240 17% 96%;
+    --muted-foreground: 245 9% 44%;
 
-    --accent: 210 40% 96%;
-    --accent-foreground: 222 47% 11%;
+    --accent: 269 100% 97%;
+    --accent-foreground: 269 90% 40%;
 
-    --destructive: 0 72% 51%;
-    --destructive-foreground: 210 40% 98%;
+    --destructive: 0 72% 43%;
+    --destructive-foreground: 0 0% 100%;
+    --warning: 28 90% 35%;
+    --warning-muted: 35 100% 96%;
+    --success: 158 70% 28%;
+    --success-muted: 150 60% 96%;
 
-    --border: 214 32% 91%;
-    --input: 214 32% 91%;
-    --ring: 221 83% 53%;
+    --border: 245 18% 92%;
+    --input: 245 15% 87%;
+    --ring: 269.4 100% 50%;
 
     --radius: 0.75rem;
 
-    --sidebar: 222 47% 11%;
-    --sidebar-foreground: 210 40% 96%;
-    --sidebar-muted: 215 20% 65%;
-    --sidebar-accent: 217 33% 17%;
+    --sidebar: 0 0% 100%;
+    --sidebar-foreground: 248 20% 15%;
+    --sidebar-muted: 245 9% 44%;
+    --sidebar-accent: 269 100% 97%;
   }
 }
 
@@ -47,6 +49,12 @@
     @apply border-border;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background font-sans text-foreground;
+  }
+  ::selection {
+    @apply bg-primary/15 text-foreground;
+  }
+  input[aria-invalid="true"], textarea[aria-invalid="true"], button[aria-invalid="true"] {
+    @apply border-destructive;
   }
 }

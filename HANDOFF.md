@@ -32,7 +32,7 @@ O escopo foi desenhado para 1–2 semanas e está sendo executado em ~1 dia.
 
 ## 2. Estado atual
 
-**Última atualização:** 31/08/2026, ~07h27
+**Última atualização:** 31/08/2026, ~08h18
 
 **Git da retomada:** branch `codex/completion`; um commit por tarefa com este HANDOFF
 atualizado junto. Commits locais, ainda sem push/integração à `main` nesta sessão.
@@ -168,6 +168,29 @@ atualizado junto. Commits locais, ainda sem push/integração à `main` nesta se
       Avisos já existentes de AutoMapper, dependências frontend/Edge e engine Node de
       biblioteca de testes foram preservados; não houve atualização ampla de stack.
 
+- [x] **Frontend — identidade Hypesoft (31/08):** redesign autorizado por Samuel,
+      inspirado na composição do ShopSense e no violeta `#7D00FF` da marca. Símbolo
+      SVG original servido localmente no login, sidebar/drawer e ícone do app;
+      indicação de desafio técnico, sem se apresentar como produto oficial. Sidebar
+      branca, Geist local efetivamente aplicada, tokens consistentes, cards/tabelas/
+      filtros/formulários revisados, mensagens de erro com retry e gráfico de saúde
+      do estoque calculado com os dados reais (nenhum histórico inventado).
+      Mantidos drawer acessível, roles, CRUD, busca, paginação e autenticação.
+      **20/20 Vitest, 6/6 E2E, TypeScript, lint e build Docker passando**. Browser
+      real: desktop e 320px, login, três páginas e modal; sem overflow da página e
+      sem erros/warnings no console. Docker copia `public/`; middleware libera
+      somente os novos assets públicos `brand/` e `icon.svg`, preservando rotas
+      privadas. Sem novas dependências nem alterações na API .NET ou no provider OIDC.
+      A regressão E2E encontrou uma corrida no logout: leituras concorrentes renovavam
+      o cookie. Corrigida removendo `Set-Cookie` somente de leituras de sessão e do
+      middleware GET/HEAD, preservando `auth`/redirect, CSRF e signin/callback/POST.
+      O `signOut` padrão foi mantido. A validade do cookie fica fixa desde o login;
+      não há renovação por leitura — **ADR 0007**. Teste de logout ampliado para
+      verificar esse contrato e sessão nula, sem imprimir tokens em falhas.
+      Após a correção: **12/12 repetições do logout + 6/6 E2E completos**; Vitest
+      segue **20/20**, TypeScript/lint/build aprovados. A tentativa intermediária de
+      POST nativo não resolveu a corrida e foi descartada, incluindo seu teste.
+
 ### Pendente
 
 | # | Bloco | Status |
@@ -184,6 +207,7 @@ atualizado junto. Commits locais, ainda sem push/integração à `main` nesta se
 | 9 | Responsividade e navegação mobile | ✅ Feito — 20/20 testes + browser |
 | 10 | Extra: documentação C4 | ✅ Feito — contexto, containers, componentes |
 | 11 | Extra: testes E2E Playwright | ✅ Feito — 6/6 com serviços reais |
+| 12 | Frontend: identidade visual Hypesoft + composição ShopSense | ✅ Feito — login, navegação, dashboard e catálogo; 20/20 + 6/6 |
 
 **Próximo passo imediato:** integrar/publicar os commits de `codex/completion` no
 GitHub e gravar o **vídeo de 5–10 minutos** (gravação humana, nenhuma
@@ -210,17 +234,18 @@ README oficial, não "Pontos Extras"). Situação atualizada em 31/08:
    links (`mobile-navigation.tsx` e `navigation-links.tsx`). Ao ampliar para desktop o
    modal fecha de verdade, liberando foco e scroll. Tabelas e dialogs não alargam a página.
 
-Confirmado com o usuário (Samuel) em 31/08: ele vai ajustar o visual da sidebar (cores,
-pra ficar mais parecido com a referência real do Dribbble — ver nota abaixo) por conta
-própria depois; os itens 1 e 2 acima foram resolvidos na retomada atual.
+Samuel inicialmente pretendia ajustar a sidebar por conta própria. Depois de fechar
+os obrigatórios e discutir extras, autorizou nesta mesma sessão o redesign do frontend
+com a marca Hypesoft e o violeta do print enviado. Esse redesign também está concluído
+(linha 12 da tabela), sem começar os outros extras discutidos.
 
 **Nota sobre a referência visual**: a referência oficial
 (https://dribbble.com/shots/24351485-ShopSense-Sales-Dashboard — o outro link do README
 oficial, "ShopSense Dashboard - Product Page", está morto/404) tem sidebar **clara**
 (branca, ícones, sem fundo escuro) com acento roxo/índigo — não escura como o §7 do
-`CLAUDE.md` descreve. O que foi construído usa sidebar escura (navy). Funciona e é
-profissional, mas diverge da referência oficial nesse ponto. Samuel pretende ajustar
-isso por conta própria depois da entrega.
+`CLAUDE.md` descreve. A versão inicial usava navy. O redesign de 31/08 agora usa sidebar
+branca e violeta Hypesoft (`#7D00FF`), conforme nova orientação de Samuel. O símbolo
+vem de `https://www.hypesoft.com.br/icon.svg`, mantido sem alteração no projeto.
 
 ### 📋 Extras pendentes ("Pontos Extras (Opcionais)" do README oficial)
 
@@ -483,9 +508,11 @@ proteção de rotas no frontend, autorização baseada em roles, logout integrad
 
 ### 4.3 Referência visual
 
-Padrão **ShopSense Dashboard** (Dribbble). Dashboard admin moderno: sidebar escura, cards
+Padrão **ShopSense Dashboard** (Dribbble). Dashboard admin moderno: sidebar clara, cards
 de métrica no topo, tabela densa, bastante espaço em branco, cantos arredondados.
 Não precisa ser pixel-perfect — precisa parecer profissional e ser responsivo.
+Na revisão de 31/08, Samuel escolheu o violeta Hypesoft e o símbolo da marca como
+identidade, mantendo a composição da referência e os indicadores reais do domínio.
 
 ### 4.4 Critérios de avaliação
 
@@ -688,4 +715,5 @@ Preencher ao fim de cada bloco. Ajuda a próxima ferramenta a saber onde parou e
 | 31/08 ~07h13 | Mobile obrigatório | Drawer Radix com navegação compartilhada, rota ativa, Escape/foco e fechamento por rota/breakpoint. Layout, header, tabelas e dialogs ajustados para mobile/paisagem. 20/20 Vitest, TypeScript e build Docker passando. Login Admin e navegação validados no browser real em 320px, paisagem e desktop 1280px, sem erros de console. | 6/6 containers healthy após rebuild de API/frontend. Obrigatórios de código concluídos. Cores preservadas. Próximo: extras C4/E2E conforme tempo; vídeo humano continua pendente. |
 | 31/08 ~07h15 | Extra C4 | Documentação C4 em Mermaid: contexto, aplicações/armazenamento e componentes da API; fluxos HTTP/OAuth/CQRS/cache, implantação e limites. Conferida contra código, Compose e Nginx. Corrigida a seta no README: navegador chama API diretamente. | Nenhuma alteração de runtime. Próximo extra: E2E Playwright. Vídeo continua pendente. |
 | 31/08 ~07h27 | Extra E2E + verificação final | Playwright 1.62.1/Chromium: seis cenários reais (rotas privadas, Manager/User, saída da sessão, CRUD Admin/estoque/dashboard, mobile/paisagem/desktop). Dados únicos com cleanup por ID; relatórios fora do Git/Docker. 6/6 E2E e 20/20 Vitest, TypeScript, build Docker final e 6/6 healthy. Frontend/health/Swagger direto e Nginx com 200. Cache hits locais: 30/5/4ms em produtos/categorias/dashboard. README e guia E2E atualizados. | Obrigatórios de código + extras C4/E2E concluídos. Restam vídeo humano e publicar/integrar os commits locais de codex/completion. Demais extras não selecionados; avisos antigos da stack mantidos. |
+| 31/08 ~08h18 | Frontend: identidade Hypesoft | Sidebar branca, símbolo SVG original local (#7D00FF), Geist aplicada, novo login do app, header/drawer, cards, tabelas, filtros e formulários. Dashboard com distribuição por categoria e proporção real de estoque regular. Estados de erro/retry e acessibilidade. Regressão encontrou corrida no logout, corrigida com consultas de sessão sem renovação de cookies (ADR 0007), mantendo signOut/CSRF/OIDC. 20/20 Vitest, 12/12 repetições do logout + 6/6 E2E, TypeScript/lint/build Docker; browser desktop/mobile sem overflow e sem erros no console. README e origem do asset documentados. | Sem novas dependências, serviços ou mudanças na API .NET/provider OIDC. Cookie com validade fixa desde o login; sem logout SSO global/refresh de token. Tema externo do Keycloak e confirmações nativas de exclusão mantidos. Publicação dos commits e vídeo humano pendentes; demais extras ainda não selecionados. |
 | | | | |
