@@ -226,12 +226,22 @@ a.hs-brand:focus-visible {
    alinhar pela borda esquerda do input, senao a leitura de "qual rotulo
    pertence a qual campo" se perde. */
 @media (max-width: 768px) {
-  /* O .pf-v5-c-login ja ocupa a altura da viewport, mas com align-items normal
-     o conteudo encosta no topo e sobra um terco de tela vazio embaixo. Centrar
-     verticalmente alinha esta tela com o login do app, que centraliza o bloco
-     no espaco restante. */
-  .pf-v5-c-login {
-    align-items: center !important;
+  /* Espelha o login do app: a MARCA fica fixa no topo e so o cartao e
+     centralizado no espaco restante. Centralizar o .pf-v5-c-login inteiro
+     resolveria o vazio embaixo, mas desceria a marca junto — e ela precisa
+     ficar na mesma altura nas duas telas, senao a transicao app -> Keycloak
+     mostra o logotipo saltando.
+     O container ja recebe a altura total via align-items: stretch (padrao);
+     as margens automaticas no main o centralizam abaixo do header. */
+  .pf-v5-c-login__container {
+    display: flex !important;
+    flex-direction: column !important;
+    min-height: 100%;
+  }
+
+  .pf-v5-c-login__main {
+    margin-top: auto !important;
+    margin-bottom: auto !important;
   }
 
   #kc-page-title {
