@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DataState } from "@/components/ui/data-state";
 import { useDashboardSummary } from "@/hooks/useDashboard";
+import { useRoles } from "@/hooks/useRoles";
 import { formatCurrency } from "@/lib/utils";
 
 // O ShopSense mostra um chip de variacao ("+6% from last month") em cada card.
@@ -37,12 +38,16 @@ function MetricCard({ title, value, description, icon: Icon, warning, chip }: { 
 }
 
 export default function DashboardPage() {
+  const { canManage } = useRoles();
   const { data, isLoading, isError, refetch } = useDashboardSummary();
 
   return (
     <div className="flex flex-col gap-6">
+      {/* O destino é legítimo para todos — leitura do catálogo é liberada a
+          qualquer autenticado, e a sidebar já leva lá. O que não podia era o
+          verbo: "Gerenciar" prometia a um User uma ação que a API recusa. */}
       <PageHeading eyebrow="Visão geral" title="Dashboard" description="Seu catálogo e estoque, em um só lugar." action={
-        <Button variant="outline" asChild><Link href="/products">Gerenciar produtos <ArrowUpRight aria-hidden="true" className="h-4 w-4" /></Link></Button>
+        <Button variant="outline" asChild><Link href="/products">{canManage ? "Gerenciar produtos" : "Ver produtos"} <ArrowUpRight aria-hidden="true" className="h-4 w-4" /></Link></Button>
       } />
 
       {isLoading ? (

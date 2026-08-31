@@ -483,6 +483,16 @@ atualizado junto. Commits locais, ainda sem push/integração à `main` nesta se
       o drawer nunca abria. Passou a reclicar até o diálogo aparecer, em vez de
       esperar mais por um clique sem efeito. **6/6 execuções seguidas** passando.
 
+- [x] **Rótulo do atalho do dashboard por role (31/08):** Samuel notou que
+      "Gerenciar produtos" aparecia para o **User**. Não era vazamento de
+      permissão — leitura do catálogo é liberada a qualquer autenticado e a
+      sidebar já leva à mesma página —, mas o **verbo prometia** uma ação que a
+      API recusa com 403. O botão passou a usar `useRoles`: "Gerenciar produtos"
+      para Manager/Admin e **"Ver produtos"** para User. Era o único controle da
+      UI sem verificação de role; `Novo produto` e `Nova categoria` já estavam
+      corretamente escondidos por `canManage`. Asserção adicionada ao E2E de
+      permissões, que já roda com Manager e User reais. **33/33 Vitest + 7/7 E2E.**
+
 ### Pendente
 
 | # | Bloco | Status |
@@ -528,6 +538,7 @@ atualizado junto. Commits locais, ainda sem push/integração à `main` nesta se
 | 38 | Dropdowns de categoria com busca por digitação | ✅ Feito — `SearchableSelect`; 33/33 Vitest |
 | 39 | Critério "menos de 10 unidades" explícito no dashboard | ✅ Feito |
 | 40 | Correção do E2E mobile instável (hidratação) | ✅ Feito — 6/6 execuções seguidas |
+| 41 | Rótulo do atalho do dashboard conforme a role | ✅ Feito — "Ver produtos" para User; coberto por E2E |
 
 **Próximo passo imediato:** integrar/publicar os commits de `codex/completion` no
 GitHub e gravar o **vídeo de 5–10 minutos** (gravação humana, nenhuma
@@ -1065,4 +1076,5 @@ Preencher ao fim de cada bloco. Ajuda a próxima ferramenta a saber onde parou e
 | 31/08 ~18h00 | Logout integrado com Keycloak | Lacuna contra requisito OBRIGATORIO encontrada por Samuel testando: apos sair, "Entrar" voltava ao dashboard sem credenciais, porque so a sessao do app era encerrada. RP-Initiated Logout em tres etapas (monta URL com sessao viva -> signOut padrao -> Keycloak encerra SSO -> /login), com `id_token_hint` para evitar a pagina de confirmacao do Keycloak. `id_token` guardado apenas no JWT do servidor, lido por `getToken`; `/api/logout` fora do matcher do middleware e `force-dynamic`. ADR 0008; ADR 0007 e README corrigidos. 27/27 Vitest, 7/7 E2E. | Duas armadilhas registradas no ADR: sem `force-dynamic` o Next congela a resposta no build (as variaveis do Keycloak sao de runtime) e a rota caia sempre no fallback; e so `client_id`, sem `id_token_hint`, faz o Keycloak parar numa pagina de confirmacao — o teste com curl nao revelou isso porque nao havia sessao para encerrar. |
 | 31/08 ~19h00 | Auditoria completa | Varredura dirigida por Playwright em 320/375/768/1280px sobre login do app, login do Keycloak, dashboard, produtos, categorias e modal: overflow, alinhamento, alvos de toque, carregamento do tema e console. Zero achados na execucao final. A inspecao das capturas revelou o que as metricas nao pegaram: a escala de severidade do estoque existia so no dashboard, entao 2 unidades apareciam vermelhas la e ambar em Produtos — unificado. 74/74 backend, 27/27 Vitest, 7/7 E2E, 6/6 healthy. | Duas licoes de metodo registradas: (1) medir logo apos o elemento aparecer no DOM da falso positivo — a primeira execucao acusou "rotulo colado" em todos os viewports porque o CSS do tema ainda estava em voo; passou a esperar as folhas carregarem; (2) o skip link tem 1px por design ate receber foco, e a verificacao correta e checar a altura COM foco, nao ignorar o elemento. Script de auditoria e config temporaria removidos apos o uso. |
 | 31/08 ~20h30 | Combobox com busca, criterio explicito e teste instavel | Tres seletores de categoria viraram combobox com busca (`SearchableSelect` proprio, sem dependencia nova; ARIA de combobox, teclado completo, busca sem acento). Cabecalho do estoque baixo passou a declarar "menos de 10 unidades". Helper de E2E corrigido: o clique no menu caia antes da hidratacao e se perdia, causando falha em ~1 de 3 execucoes no mobile. 33/33 Vitest (6 novos), 7/7 E2E, 74/74 backend. | O Radix Select nao aceita campo de busca porque captura as teclas para o proprio typeahead — dai o componente proprio em vez de adaptar o existente. A instabilidade so apareceu por rodar a suite repetidas vezes; uma execucao unica passava e escondia o problema. Verificacao visual do combobox feita por captura via Playwright, porque a sessao do navegador integrado esta com token invalido desde a recriacao do Keycloak. |
+| 31/08 ~21h00 | Rotulo do atalho por role | "Gerenciar produtos" aparecia para o User. Nao era vazamento de permissao (leitura do catalogo e liberada e a sidebar ja leva la), mas o verbo prometia uma acao que a API recusa. Passou a usar `useRoles`: "Gerenciar produtos" para Manager/Admin, "Ver produtos" para User. Asercao no E2E de permissoes, que ja executa com Manager e User reais. 33/33 Vitest, 7/7 E2E. | Era o unico controle da UI sem verificacao de role — `Novo produto` e `Nova categoria` ja estavam corretos. Achado por inspecao humana, nao pelos testes: as suites verificavam presenca/ausencia de botoes de escrita, e nunca que o texto de um link condiz com a permissao. |
 | | | | |

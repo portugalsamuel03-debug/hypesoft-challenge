@@ -12,6 +12,12 @@ test("rotas privadas redirecionam usuários sem sessão", async ({ page }) => {
 for (const role of ["Manager", "User"] as const) {
   test(`${role}: login real e ações conforme permissão`, async ({ page }) => {
     await login(page, role);
+
+    // O atalho do dashboard leva ao catálogo, que qualquer autenticado pode ler,
+    // mas o rótulo precisa acompanhar a permissão: "Gerenciar" prometia a um
+    // User uma ação que a API recusa.
+    await expect(page.getByRole("link", { name: role === "Manager" ? "Gerenciar produtos" : "Ver produtos" })).toBeVisible();
+
     await navigate(page, "Produtos");
     await expect(page.getByRole("cell", { name: "Carregando...", exact: true })).toHaveCount(0);
     await expect(page.getByRole("row").nth(1)).toBeVisible();
