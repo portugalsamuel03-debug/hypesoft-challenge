@@ -31,9 +31,13 @@ export default function LoginPage() {
       </section>
 
       <section className="flex flex-col bg-card p-6 sm:p-10 lg:p-12">
-        <Brand />
-        <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-16">
-          <span className="mb-6 flex h-12 w-12 items-center justify-center rounded-xl bg-accent text-primary"><ShieldCheck aria-hidden="true" className="h-6 w-6" /></span>
+        {/* Abaixo de lg não existe o painel violeta à esquerda: esta coluna é a
+            página inteira, então o conteúdo é centralizado. A partir de lg ela
+            volta a ser a metade direita do split e o alinhamento à esquerda
+            faz sentido de novo. */}
+        <Brand className="justify-center lg:justify-start" />
+        <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-10 text-center sm:py-16 lg:text-left">
+          <span className="mx-auto mb-6 flex h-12 w-12 items-center justify-center rounded-xl bg-accent text-primary lg:mx-0"><ShieldCheck aria-hidden="true" className="h-6 w-6" /></span>
           <h1 className="text-3xl font-semibold tracking-tight">Bem-vindo de volta.</h1>
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground">Acesse seu workspace para gerenciar produtos, categorias e estoque.</p>
           <form className="mt-8" action={async () => {
@@ -43,7 +47,7 @@ export default function LoginPage() {
             {/* O rótulo não nomeia o provedor de identidade: Keycloak é
                 infraestrutura, e a chamada principal fala a língua de quem usa.
                 A integração continua explícita na nota logo abaixo. */}
-            <Button type="submit" className="h-12 w-full justify-between px-5">Entrar <ArrowRight aria-hidden="true" className="h-4 w-4" /></Button>
+            <Button type="submit" className="h-12 w-full justify-center gap-2 px-5 lg:justify-between lg:gap-0">Entrar <ArrowRight aria-hidden="true" className="h-4 w-4" /></Button>
           </form>
           <p className="mt-5 text-center text-xs leading-relaxed text-muted-foreground">Você será redirecionado para a página segura<br className="hidden sm:block" /> de autenticação do Keycloak.</p>
         </div>

@@ -292,6 +292,16 @@ atualizado junto. Commits locais, ainda sem push/integração à `main` nesta se
       TypeScript e lint aprovados; frontend rebuildado e healthy. Nenhuma mudança
       no `signIn("keycloak")`, no provider OIDC ou nas permissões.
 
+- [x] **Login centralizado no mobile (31/08):** abaixo de `lg` não existe o painel
+      violeta à esquerda — a coluna da direita é a página inteira, então o conteúdo
+      estava alinhado à esquerda enquanto a nota e o rodapé já eram centralizados.
+      Marca, ícone, título, descrição e o rótulo do botão agora centralizam até
+      `lg` e voltam ao alinhamento à esquerda no split do desktop. Respiro vertical
+      reduzido no mobile (`py-10 sm:py-16`). Medido em 375px: marca, título e botão
+      com deslocamento 0 do centro e sem overflow; 1280px inalterado (`left`,
+      `space-between`, `flex-start`, painel violeta presente). **25/25 Vitest +
+      7/7 E2E**, TypeScript e lint aprovados.
+
 ### Pendente
 
 | # | Bloco | Status |
@@ -318,6 +328,7 @@ atualizado junto. Commits locais, ainda sem push/integração à `main` nesta se
 | 19 | Dashboard: chips de proporção nos cards de métrica | ✅ Feito — dado real, sem tendência inventada |
 | 20 | Diferenciais: health checks detalhados de todos os serviços | ✅ Feito — Keycloak + Mongo, JSON por check |
 | 21 | UX: rótulo do botão de login sem nome de infraestrutura | ✅ Feito — "Entrar"; nota preserva a menção |
+| 22 | Login: centralização do conteúdo no mobile | ✅ Feito — centralizado até `lg`, desktop intacto |
 
 **Próximo passo imediato:** integrar/publicar os commits de `codex/completion` no
 GitHub e gravar o **vídeo de 5–10 minutos** (gravação humana, nenhuma
@@ -838,4 +849,5 @@ Preencher ao fim de cada bloco. Ajuda a próxima ferramenta a saber onde parou e
 | 31/08 ~10h40 | Health checks detalhados | `KeycloakHealthCheck` sondando o discovery OIDC pelo endereco interno (`IHttpClientFactory`, timeout 5s). `/health/live` sem checks e `/health/ready` com tag "ready" para Mongo + Keycloak. Writer JSON com status e duracao por dependencia; excecao omitida do payload publico e mantida no Serilog. Falha real validada parando o Keycloak: readiness 503 identificando o check, liveness 200, recuperacao automatica ao voltar. Novo pacote `Microsoft.Extensions.Http` na Infrastructure. | 74/74 backend seguem passando; nenhum teste toca `/health`, entao a mudanca nao afeta a suite. Healthcheck do container da API continua em `/health/ready` — semanticamente correto, e o `depends_on` ja garante o Keycloak saudavel antes da API subir. |
 | 31/08 ~10h55 | README + fechamento da auditoria | Contagens e cobertura atualizadas (74 backend, 90,4%), comando de medicao documentado, secoes de observabilidade/performance/identidade visual e tabela "o que ficou de fora" reescrita distinguindo "Pontos Extras (Opcionais)" de "Diferenciais". Regressao final: 7/7 E2E, 25/25 Vitest, 74/74 backend, 6/6 containers healthy. | Restam em aberto de "Diferenciais": metricas customizadas/APM e testes de mutacao — ambos justificados no README. Publicacao dos commits e video humano continuam pendentes. |
 | 31/08 ~11h20 | Rotulo do botao de login | "Entrar com Keycloak" -> "Entrar", mantendo a nota abaixo que cita a autenticacao do Keycloak. Decisao de Samuel por um meio-termo: a chamada principal fala a lingua de quem usa e a integracao continua visivel na tela, inclusive para quem assistir o video rapido. Seletores de E2E atualizados nos dois arquivos que casavam pelo texto antigo. 25/25 Vitest, 7/7 E2E, TypeScript e lint. | Nenhuma alteracao em `signIn("keycloak")`, provider OIDC, roles ou middleware — so texto visivel. Comentario no codigo registra o porque, para nao parecer descuido numa leitura futura. |
+| 31/08 ~11h40 | Login centralizado no mobile | Conteudo da coluna de login centralizado abaixo de `lg` (marca, icone, titulo, descricao e rotulo do botao), com `text-center lg:text-left` e `justify-center lg:justify-between` no botao. Respiro vertical menor no mobile. Verificado por medicao de DOM: 375px com deslocamento 0 do centro nos tres elementos e sem overflow; 1280px preservado. 25/25 Vitest, 7/7 E2E, TypeScript e lint. | A captura de tela do navegador integrado saiu com a pagina repetida (artefato do painel, nao da pagina) — a conferencia foi feita por `getBoundingClientRect` e `getComputedStyle`, alem da regressao E2E. Nenhuma mudanca em autenticacao, rotas ou permissoes. |
 | | | | |
