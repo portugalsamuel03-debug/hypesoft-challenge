@@ -1,0 +1,147 @@
+import { randomUUID } from "node:crypto";
+import { expect, test } from "@playwright/test";
+import { login, navigate } from "./helpers";
+
+test("rotas privadas redirecionam usuários sem sessão", async ({ page }) => {
+  await page.goto("/products");
+  await expect(page).toHaveURL(/\/login(?:\?|$)/);
+  await expect(page.getByRole("button", { name: "Entrar com Keycloak" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Produtos", exact: true })).toHaveCount(0);
+});
+
+for (const role of ["Manager", "User"] as const) {
+  test(`${role}: login real e ações conforme permissão`, async ({ page }) => {
+    await login(page, role);
+    await navigate(page, "Produtos");
+    await expect(page.getByRole("cell", { name: "Carregando...", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("row").nth(1)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Novo produto", exact: true })).toHaveCount(role === "Manager" ? 1 : 0);
+    await expect(page.getByRole("button", { name: "Excluir", exact: true })).toHaveCount(0);
+    await navigate(page, "Categorias");
+    await expect(page.getByRole("button", { name: "Nova categoria", exact: true })).toHaveCount(role === "Manager" ? 1 : 0);
+    await expect(page.getByRole("button", { name: "Excluir", exact: true })).toHaveCount(0);
+  });
+}
+
+test("sair remove a sessão e volta a proteger as rotas", async ({ page }) => {
+  await login(page, "User");
+  await page.getByRole("button", { name: "Sair", exact: true }).click();
+  await expect(page).toHaveURL(/\/login(?:\?|$)/);
+  await page.goto("/categories");
+  await expect(page).toHaveURL(/\/login(?:\?|$)/);
+});
+
+test("Admin: CRUD, busca, estoque e dashboard refletem as alterações", async ({ page }) => {
+  const suffix = randomUUID().slice(0, 8);
+  const categoryName = `E2E categoria ${suffix}`;
+  const productName = `E2E produto ${suffix}`;
+  const renamedProduct = `${productName} editado`;
+  const renamedCategory = `${categoryName} editada`;
+  const apiURL = process.env.E2E_API_URL ?? "http://localhost:5000";
+  let categoryId: string | undefined;
+  let productId: string | undefined;
+
+  await login(page, "Admin");
+  // O endpoint público da sessão é o mesmo que o api-client usa. O token fica
+  // somente em memória para limpar os IDs criados, inclusive se uma asserção falhar.
+  const session = await (await page.request.get("/api/auth/session")).json();
+  const headers = { Authorization: `Bearer ${session.accessToken}` };
+
+  const saveResponse = (path: string, method: string) => page.waitForResponse(
+    response => new URL(response.url()).pathname === path && response.request().method() === method,
+  );
+  const searchProduct = async () => {
+    await page.getByRole("textbox", { name: "Buscar produtos por nome" }).fill(productName);
+    await expect(page.getByRole("row").filter({ hasText: productName })).toHaveCount(1);
+  };
+  const confirmDelete = (name: string) => page.once("dialog", async dialog => {
+    expect(dialog.type()).toBe("confirm");
+    expect(dialog.message()).toContain(name);
+    await dialog.accept();
+  });
+
+  try {
+    await navigate(page, "Categorias");
+    await page.getByRole("button", { name: "Nova categoria", exact: true }).click();
+    let dialog = page.getByRole("dialog", { name: "Nova categoria", exact: true });
+    await dialog.getByRole("textbox", { name: "Nome", exact: true }).fill(categoryName);
+    await dialog.getByRole("textbox", { name: "Descrição" }).fill("Criada automaticamente pelo E2E");
+    const categoryCreated = saveResponse("/api/categories", "POST");
+    await dialog.getByRole("button", { name: "Salvar", exact: true }).click();
+    const categoryResponse = await categoryCreated;
+    expect(categoryResponse.status()).toBe(201);
+    categoryId = (await categoryResponse.json()).id;
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByRole("row").filter({ hasText: categoryName })).toHaveCount(1);
+
+    await navigate(page, "Produtos");
+    await page.getByRole("textbox", { name: "Buscar produtos por nome" }).fill(productName);
+    await expect(page.getByText("Nenhum produto encontrado.", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Novo produto", exact: true }).click();
+    dialog = page.getByRole("dialog", { name: "Novo produto", exact: true });
+    await dialog.getByRole("textbox", { name: "Nome", exact: true }).fill(productName);
+    await dialog.getByRole("spinbutton", { name: "Preço (R$)" }).fill("12.50");
+    await dialog.getByRole("spinbutton", { name: "Estoque inicial" }).fill("2");
+    await dialog.getByRole("combobox", { name: "Categoria", exact: true }).click();
+    await page.getByRole("option", { name: categoryName, exact: true }).click();
+    const productCreated = saveResponse("/api/products", "POST");
+    await dialog.getByRole("button", { name: "Salvar", exact: true }).click();
+    const productResponse = await productCreated;
+    expect(productResponse.status()).toBe(201);
+    productId = (await productResponse.json()).id;
+    await expect(dialog).toHaveCount(0);
+    await searchProduct();
+
+    await navigate(page, "Dashboard");
+    await expect(page.getByRole("row").filter({ hasText: productName })).toBeVisible();
+    await navigate(page, "Produtos");
+    await searchProduct();
+    let row = page.getByRole("row").filter({ hasText: productName });
+    await row.getByRole("button", { name: "2", exact: true }).click();
+    dialog = page.getByRole("dialog", { name: `Atualizar estoque — ${productName}` });
+    await dialog.getByRole("spinbutton", { name: "Quantidade em estoque" }).fill("11");
+    await dialog.getByRole("button", { name: "Salvar", exact: true }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(row.getByRole("button", { name: "11", exact: true })).toBeVisible();
+    await navigate(page, "Dashboard");
+    await expect(page.getByRole("row").filter({ hasText: productName })).toHaveCount(0);
+
+    await navigate(page, "Produtos");
+    await searchProduct();
+    await row.getByRole("button", { name: "Editar", exact: true }).click();
+    dialog = page.getByRole("dialog", { name: "Editar produto", exact: true });
+    await dialog.getByRole("textbox", { name: "Nome", exact: true }).fill(renamedProduct);
+    await dialog.getByRole("spinbutton", { name: "Preço (R$)" }).fill("20");
+    await dialog.getByRole("button", { name: "Salvar", exact: true }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByRole("cell", { name: renamedProduct, exact: true })).toBeVisible();
+
+    await navigate(page, "Categorias");
+    await page.getByRole("row").filter({ hasText: categoryName }).getByRole("button", { name: "Editar", exact: true }).click();
+    dialog = page.getByRole("dialog", { name: "Editar categoria", exact: true });
+    await dialog.getByRole("textbox", { name: "Nome", exact: true }).fill(renamedCategory);
+    await dialog.getByRole("button", { name: "Salvar", exact: true }).click();
+    await expect(dialog).toHaveCount(0);
+    await navigate(page, "Produtos");
+    await searchProduct();
+    row = page.getByRole("row").filter({ hasText: renamedProduct });
+    await expect(row.getByRole("cell", { name: renamedCategory, exact: true })).toBeVisible();
+
+    confirmDelete(renamedProduct);
+    await row.getByRole("button", { name: "Excluir", exact: true }).click();
+    await expect(row).toHaveCount(0);
+    await navigate(page, "Categorias");
+    row = page.getByRole("row").filter({ hasText: renamedCategory });
+    confirmDelete(renamedCategory);
+    await row.getByRole("button", { name: "Excluir", exact: true }).click();
+    await expect(row).toHaveCount(0);
+  } finally {
+    // Não apaga seed nem usa busca por nome: somente os IDs desta execução.
+    for (const [resource, id] of [["products", productId], ["categories", categoryId]]) {
+      if (id) {
+        const response = await page.request.delete(`${apiURL}/api/${resource}/${id}`, { headers });
+        expect([204, 404], `Limpeza de ${resource}/${id}`).toContain(response.status());
+      }
+    }
+  }
+});

@@ -34,7 +34,7 @@ diferente na API e na interface.
 | Backend | .NET 9, Clean Architecture + DDD, CQRS com MediatR, MongoDB (via `MongoDB.Driver`), FluentValidation, AutoMapper, Serilog |
 | Frontend | Next.js 14 (App Router), TypeScript, TailwindCSS, componentes estilo shadcn/ui, TanStack Query, React Hook Form + Zod, Recharts |
 | Infra | MongoDB, Keycloak, Nginx, Docker Compose |
-| Testes | xUnit + FluentAssertions + Moq + Testcontainers (backend), Vitest + Testing Library (frontend) |
+| Testes | xUnit + FluentAssertions + Moq + Testcontainers (backend), Vitest + Testing Library e Playwright E2E (frontend) |
 
 ## Arquitetura
 
@@ -165,13 +165,19 @@ dotnet test Hypesoft.sln
 
 # Frontend
 cd frontend
-npm install
+npm ci
 npm run test
+
+# E2E: com o Compose healthy, usa login real e limpa os dados criados
+npx playwright install chromium
+npm run test:e2e
 ```
 
 59 testes no backend (Domain, Application/Handlers, integração dos
 endpoints, cache, invalidação e autorização) e 20 no frontend (utils, formulários, hooks e navegação mobile) — todos
-passando.
+passando. Há também **6 cenários E2E** (Chromium desktop/mobile) com Keycloak, API
+e Mongo reais, cobrindo login, permissões, saída da sessão, CRUD, estoque e mobile.
+Veja [como rodar e diagnosticar os E2E](docs/testing/e2e.md).
 
 ## Decisões técnicas (ADRs)
 
@@ -201,7 +207,6 @@ Deliberadamente não implementados neste escopo, com o motivo:
 | PWA | Fora do escopo funcional pedido; não há caso de uso offline aqui. |
 | i18n | Sistema interno, público único, um idioma. |
 | Redis | O Output Cache em memória atende a instância única atual; Redis e invalidação distribuída fariam sentido ao escalar horizontalmente. |
-| Testes E2E (Playwright) | Os testes de integração (backend, com Mongo real) e o Vitest (frontend) já cobrem os fluxos principais; E2E completo ficaria redundante pro tempo disponível. |
 | Cobertura de 85% via coverlet | Prioridade foi cobrir as regras de negócio e os fluxos de autorização que mais importam, não perseguir um número. |
 
 ## Postman

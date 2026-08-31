@@ -32,7 +32,10 @@ O escopo foi desenhado para 1–2 semanas e está sendo executado em ~1 dia.
 
 ## 2. Estado atual
 
-**Última atualização:** 31/08/2026, ~07h15
+**Última atualização:** 31/08/2026, ~07h27
+
+**Git da retomada:** branch `codex/completion`; um commit por tarefa com este HANDOFF
+atualizado junto. Commits locais, ainda sem push/integração à `main` nesta sessão.
 
 ### Concluído
 
@@ -148,12 +151,24 @@ O escopo foi desenhado para 1–2 semanas e está sendo executado em ~1 dia.
       dashboard/produtos/categorias, 320px, paisagem e desktop 1280px, sem overflow
       horizontal da página e sem erros no console. Stack **6/6 healthy**.
 
-### Pendente
-
 - [x] **Extra C4 (31/08):** `docs/architecture/c4.md` com contexto, containers e
       componentes da API, responsabilidades, protocolos, limites de segurança/cache
       e mapa de implantação. Revisado contra código, Compose e Nginx. README corrigido
       para mostrar navegador → API (não servidor Next → API) e ligado ao C4.
+
+- [x] **Extra E2E (31/08):** Playwright/Chromium com seis cenários, sem mock de auth
+      ou API: rotas privadas, login Manager/User e ações por role, saída da sessão do
+      app, CRUD Admin com atualização de estoque/dashboard e mobile em 320/390px,
+      paisagem e transição para desktop. Dados únicos e limpeza por ID em `finally`.
+      **6/6 E2E + 20/20 Vitest + TypeScript passando**. Guia em `docs/testing/e2e.md`;
+      relatórios/traces ignorados pelo Git e Docker, pois podem conter tokens de teste.
+      Build Docker final validado com o novo lockfile; **6/6 containers healthy**,
+      frontend, health e Swagger direto/via Nginx retornando 200. Cache hits reais
+      medidos localmente: produtos 30ms, categorias 5ms, dashboard 4ms (sem teste de carga).
+      Avisos já existentes de AutoMapper, dependências frontend/Edge e engine Node de
+      biblioteca de testes foram preservados; não houve atualização ampla de stack.
+
+### Pendente
 
 | # | Bloco | Status |
 |---|-------|--------|
@@ -164,12 +179,14 @@ O escopo foi desenhado para 1–2 semanas e está sendo executado em ~1 dia.
 | 4 | Auth (Keycloak JWT + roles, back e front) | ✅ Feito |
 | 5 | Frontend (Next.js 14 — dashboard, CRUD, busca, filtro, paginação) | ✅ Feito |
 | 6 | Testes (xUnit + Vitest) | ✅ Feito |
-| 7 | Entrega (README, ADRs, Postman, GitHub público, vídeo) | 🟡 Falta o vídeo |
+| 7 | Entrega (README, ADRs, Postman, GitHub público, vídeo) | 🟡 Vídeo + publicar commits da retomada |
 | 8 | Cache de consultas frequentes na API | ✅ Feito — ADR 0006, 59/59 testes |
 | 9 | Responsividade e navegação mobile | ✅ Feito — 20/20 testes + browser |
 | 10 | Extra: documentação C4 | ✅ Feito — contexto, containers, componentes |
+| 11 | Extra: testes E2E Playwright | ✅ Feito — 6/6 com serviços reais |
 
-**Próximo passo imediato:** falta o **vídeo de 5–10 minutos** (gravação humana, nenhuma
+**Próximo passo imediato:** integrar/publicar os commits de `codex/completion` no
+GitHub e gravar o **vídeo de 5–10 minutos** (gravação humana, nenhuma
 IA grava por você) — roteiro sugerido: demo rápida do CRUD/dashboard logado como Admin,
 troca pra Manager/User mostrando os botões sumindo por role, um `docker compose down -v`
 + `up -d` ao vivo pra provar que sobe do zero, e 2-3 minutos comentando as decisões
@@ -212,7 +229,7 @@ isso por conta própria depois da entrega.
 - Exportação de relatórios em PDF
 - Internacionalização (i18n) básica
 - PWA com capacidades offline
-- Testes E2E (Playwright ou Cypress)
+- [x] Testes E2E Playwright — seis cenários desktop/mobile (31/08)
 - Cobertura de testes 85%+ no backend (via coverlet)
 - Redis como estratégia de cache avançada (distinto do item 1 acima, que é o requisito
   básico — Redis é a versão "diferencial")
@@ -556,10 +573,13 @@ Swagger, seed de dados, testes, README, vídeo.
 Roles Admin/Manager/User no Keycloak · Docker multi-stage build · rate limiting ·
 security headers · 3 ADRs curtos (10–15 linhas cada).
 
-### Fora — não implementar
+### Fora — extras não selecionados nesta retomada
 
-GraphQL · SignalR/WebSockets · PWA · i18n · exportação PDF · Redis · testes E2E ·
+GraphQL · SignalR/WebSockets · PWA · i18n · exportação PDF · Redis ·
 cobertura de 85%.
+
+Na retomada de 31/08, o usuário autorizou reavaliar os extras: **C4 e E2E foram
+selecionados e concluídos**, sem adicionar serviços ao Compose.
 
 > Justificar a ausência desses itens no README, com uma frase de raciocínio técnico,
 > vale mais do que uma implementação apressada. Exemplo: *"REST já atende o caso de uso;
@@ -667,4 +687,5 @@ Preencher ao fim de cada bloco. Ajuda a próxima ferramenta a saber onde parou e
 | 31/08 ~07h05 | Cache obrigatório | Output Cache autenticado em memória (30s, 32 MiB), variação por URL/query/Origin/versão, invalidação após todos os comandos de escrita, proteção contra repopulação concorrente e correlationId por request. ADR 0006 e README atualizados. 59/59 testes backend, incluindo oito novos cenários de cache. | Docker foi restabelecido após reinicialização do computador para ativar virtualização, sem apagar volumes. Próximo: mobile; depois selecionar extras. Vídeo pendente. |
 | 31/08 ~07h13 | Mobile obrigatório | Drawer Radix com navegação compartilhada, rota ativa, Escape/foco e fechamento por rota/breakpoint. Layout, header, tabelas e dialogs ajustados para mobile/paisagem. 20/20 Vitest, TypeScript e build Docker passando. Login Admin e navegação validados no browser real em 320px, paisagem e desktop 1280px, sem erros de console. | 6/6 containers healthy após rebuild de API/frontend. Obrigatórios de código concluídos. Cores preservadas. Próximo: extras C4/E2E conforme tempo; vídeo humano continua pendente. |
 | 31/08 ~07h15 | Extra C4 | Documentação C4 em Mermaid: contexto, aplicações/armazenamento e componentes da API; fluxos HTTP/OAuth/CQRS/cache, implantação e limites. Conferida contra código, Compose e Nginx. Corrigida a seta no README: navegador chama API diretamente. | Nenhuma alteração de runtime. Próximo extra: E2E Playwright. Vídeo continua pendente. |
+| 31/08 ~07h27 | Extra E2E + verificação final | Playwright 1.62.1/Chromium: seis cenários reais (rotas privadas, Manager/User, saída da sessão, CRUD Admin/estoque/dashboard, mobile/paisagem/desktop). Dados únicos com cleanup por ID; relatórios fora do Git/Docker. 6/6 E2E e 20/20 Vitest, TypeScript, build Docker final e 6/6 healthy. Frontend/health/Swagger direto e Nginx com 200. Cache hits locais: 30/5/4ms em produtos/categorias/dashboard. README e guia E2E atualizados. | Obrigatórios de código + extras C4/E2E concluídos. Restam vídeo humano e publicar/integrar os commits locais de codex/completion. Demais extras não selecionados; avisos antigos da stack mantidos. |
 | | | | |
