@@ -14,7 +14,11 @@ import { DataState } from "@/components/ui/data-state";
 import { useDashboardSummary } from "@/hooks/useDashboard";
 import { formatCurrency } from "@/lib/utils";
 
-function MetricCard({ title, value, description, icon: Icon, warning }: { title: string; value: string | number; description: string; icon: LucideIcon; warning?: boolean }) {
+// O ShopSense mostra um chip de variacao ("+6% from last month") em cada card.
+// Nao temos serie historica no dominio (catalogo e estoque sao estado atual, nao
+// eventos), entao inventar tendencia seria mentira. O chip aqui carrega uma
+// proporcao real derivada dos mesmos dados do dashboard.
+function MetricCard({ title, value, description, icon: Icon, warning, chip }: { title: string; value: string | number; description: string; icon: LucideIcon; warning?: boolean; chip?: { label: string; variant: "secondary" | "warning" | "success" } }) {
   return (
     <Card>
       <CardHeader className="flex-row items-center justify-between gap-3 pb-4">
@@ -22,7 +26,10 @@ function MetricCard({ title, value, description, icon: Icon, warning }: { title:
         <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${warning ? "bg-warning-muted text-warning" : "bg-accent text-primary"}`}><Icon aria-hidden="true" className="h-[18px] w-[18px]" /></span>
       </CardHeader>
       <CardContent>
-        <p className="break-words text-[clamp(1.4rem,2.1vw,2rem)] font-semibold leading-tight tracking-tight tabular-nums">{value}</p>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <p className="break-words text-[clamp(1.4rem,2.1vw,2rem)] font-semibold leading-tight tracking-tight tabular-nums">{value}</p>
+          {chip ? <Badge variant={chip.variant} className="shrink-0 px-2 py-0.5 text-[11px] font-semibold">{chip.label}</Badge> : null}
+        </div>
         <p className="mt-3 text-xs text-muted-foreground">{description}</p>
       </CardContent>
     </Card>
@@ -45,16 +52,18 @@ export default function DashboardPage() {
       ) : (
         <>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            <MetricCard title="Total de produtos" value={data.totalProducts} description="Produtos cadastrados no catálogo" icon={Package} />
-            <MetricCard title="Valor total em estoque" value={formatCurrency(data.totalStockValue)} description="Soma do preço × quantidade de cada produto" icon={Banknote} />
-            <MetricCard title="Estoque baixo" value={data.lowStockProducts.length} description="Produtos com menos de 10 unidades" icon={AlertTriangle} warning />
+            <MetricCard title="Total de produtos" value={data.totalProducts} description="Produtos cadastrados no catálogo" icon={Package}
+              chip={data.productsByCategory.length > 0 ? { label: `${data.productsByCategory.length} categorias`, variant: "secondary" } : undefined} />
+            <MetricCard title="Valor total em estoque" value={formatCurrency(data.totalStockValue)} description="Soma do preço × quantidade de cada produto" icon={Banknote}
+              chip={data.totalProducts > 0 ? { label: `${formatCurrency(data.totalStockValue / data.totalProducts)} por produto`, variant: "success" } : undefined} />
+            <MetricCard title="Estoque baixo" value={data.lowStockProducts.length} description="Produtos com menos de 10 unidades" icon={AlertTriangle} warning
+              chip={data.totalProducts > 0 ? { label: `${Math.round((data.lowStockProducts.length / data.totalProducts) * 100)}% do catálogo`, variant: "warning" } : undefined} />
           </div>
 
           <div className="grid items-stretch gap-6 lg:grid-cols-3">
             <Card className="lg:col-span-2">
               <CardHeader className="flex-row items-start justify-between gap-3">
                 <div><CardTitle className="text-sm font-semibold text-foreground">Produtos por categoria</CardTitle><p className="mt-1.5 text-xs text-muted-foreground">Como seu catálogo está distribuído</p></div>
-                <Badge variant="secondary" className="shrink-0 font-medium">{data.productsByCategory.length} categorias</Badge>
               </CardHeader>
               <CardContent><ProductsByCategoryChart data={data.productsByCategory} /></CardContent>
             </Card>

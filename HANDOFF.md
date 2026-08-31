@@ -254,6 +254,16 @@ atualizado junto. Commits locais, ainda sem push/integração à `main` nesta se
       tematizado; mobile 375px sem overflow. Não altera realm roles, client, fluxo
       OIDC nem o ADR 0007.
 
+- [x] **Cards de métrica com chip (31/08):** cada card do dashboard ganhou um chip
+      ao lado do número, no ritmo visual do ShopSense (que usa "+6% from last month").
+      Como o domínio é estado atual e não série de eventos, **não há histórico** —
+      inventar tendência seria mentira na demo. Os chips carregam proporções reais
+      derivadas do mesmo payload: nº de categorias, valor médio por produto e o
+      percentual do catálogo em estoque baixo (secondary/success/warning). O badge
+      duplicado "N categorias" saiu do cabeçalho do gráfico, que já mostra a
+      distribuição. **25/25 Vitest, TypeScript e lint aprovados**; 1280px sem
+      overflow, frontend rebuildado e healthy.
+
 ### Pendente
 
 | # | Bloco | Status |
@@ -277,6 +287,7 @@ atualizado junto. Commits locais, ainda sem push/integração à `main` nesta se
 | 16 | Diferenciais: compressão de responses (gzip no Nginx) | ✅ Feito — -78% no payload, `Vary` correto |
 | 17 | Diferenciais: integração de todos os endpoints + cobertura | ✅ Feito — 74/74 testes, 90,39% de linhas |
 | 18 | Identidade visual: tema de login do Keycloak | ✅ Feito — marca e violeta no Keycloak; 7/7 E2E |
+| 19 | Dashboard: chips de proporção nos cards de métrica | ✅ Feito — dado real, sem tendência inventada |
 
 **Próximo passo imediato:** integrar/publicar os commits de `codex/completion` no
 GitHub e gravar o **vídeo de 5–10 minutos** (gravação humana, nenhuma
@@ -793,4 +804,5 @@ Preencher ao fim de cada bloco. Ajuda a próxima ferramenta a saber onde parou e
 | 31/08 ~09h10 | Diferenciais: gzip | Auditoria do README oficial revelou que "Diferenciais" é uma seção separada de "Pontos Extras (Opcionais)" e que CLAUDE.md/HANDOFF fundiram as duas, tratando itens não-opcionais como extras. Primeiro item fechado: compressão de responses no Nginx (`gzip_proxied any` + `gzip_vary on`) para JSON/problem+json/CSS/JS/XML/SVG. Validado com `nginx -t` e medição real via proxy: 4009 → 885 bytes (-78%), conteúdo idêntico ao não-comprimido. | Cobertura backend medida em 87,51% (acima dos 85% exigidos em Diferenciais, onde o item realmente está — não em Pontos Extras). Lacunas remanescentes de Diferenciais: métricas customizadas, monitoring de performance, health check do Keycloak, integração de todos os endpoints, testes de mutação, Redis, lazy loading e exemplos no Swagger. |
 | 31/08 ~09h25 | Diferenciais: GetById e validators | 15 testes novos: handlers `GetProductById`/`GetCategoryById` (achado e null), validators de exclusão (id válido, vazio, whitespace) e integração real dos dois endpoints `/{id}` (200, 404 com ObjectId inexistente, 401 sem token). Fecha "Testes de integração para todos os endpoints". 74/74 backend, cobertura 87,51% → 90,39%, branches 55% → 61,7%, Application 90,4% → 96,8%. | Somente arquivos de teste — nenhuma linha de produção alterada. Nenhuma classe de produção em 0%. `Money.ToString("C")` deixado sem teste de propósito: o formato depende da cultura do processo e a API não define `InvariantGlobalization`, então um literal seria frágil entre máquinas. |
 | 31/08 ~09h55 | Tema Hypesoft no Keycloak | Tema de login proprio herdando `keycloak.v2`, sobrescrevendo so `styles`. Marca vinda de `realm.displayNameHtml` (mecanismo do proprio Keycloak) e estilizada por classes reais — a tentativa anterior de esconder o nome do realm com `font-size:0` e remontar via `::before`/`::after` falhou: o no de texto continuava ocupando 24px. Assets movidos para `login/resources/` (fora dali o Keycloak devolve 404). Tokens `--pf-v5-c-form-control--*--after--BorderBottomColor` sobrescritos: a linha de foco do PatternFly e desenhada num `::after` do wrapper, nao na borda do input. 7/7 E2E com login real nas tres roles; 375px sem overflow. | Volume `./infra/keycloak/themes` montado em `/opt/keycloak/themes` — seguro porque a pasta nativa so contem um README (os temas embutidos vivem dentro do jar). Realm recriado com `--force-recreate` para reimportar `loginTheme`. Tela do Keycloak segue em ingles: localizar exigiria habilitar i18n no realm e nao foi feito nesta tarefa. |
+| 31/08 ~10h15 | Cards de métrica com chip | Chip ao lado de cada número, seguindo a composição do ShopSense. Sem serie historica no dominio, os chips mostram proporcoes reais do proprio payload — categorias, valor medio por produto e percentual do catalogo em estoque baixo — em vez de variacao mensal fabricada. Badge "N categorias" removido do cabecalho do grafico por duplicar o chip. 25/25 Vitest, TypeScript e lint; 1280px sem overflow. | Nenhuma mudanca na API, nos hooks ou no cache: os tres valores derivam do payload que o dashboard ja carregava. Decisao de nao inventar tendencia registrada no codigo, em comentario acima de MetricCard. |
 | | | | |
