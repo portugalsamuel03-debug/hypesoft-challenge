@@ -2,7 +2,7 @@
   "realm": "hypesoft",
   "enabled": true,
   "displayName": "Hypesoft",
-  "displayNameHtml": "<span class=\"hs-brand\"><span class=\"hs-brand__mark\"></span>hypesoft<span class=\"hs-brand__dot\">.</span></span>",
+  "displayNameHtml": "<a class=\"hs-brand\" href=\"http://localhost:3000\" title=\"Voltar para o Hypesoft\"><span class=\"hs-brand__mark\"></span>hypesoft<span class=\"hs-brand__dot\">.</span></a>",
   "sslRequired": "none",
   "registrationAllowed": false,
   "loginWithEmailAllowed": true,

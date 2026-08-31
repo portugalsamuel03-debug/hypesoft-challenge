@@ -166,3 +166,56 @@ a {
   color: var(--hs-muted) !important;
   background: transparent !important;
 }
+
+/* ---------- Espacamento do rotulo ---------- */
+
+/* O template do Keycloak renderiza .pf-v5-c-form__label como filho DIRETO de
+   .pf-v5-c-form__group, sem o wrapper .pf-v5-c-form__group-label — que e onde o
+   PatternFly aplica o padding-bottom do rotulo. Resultado: rotulo colado no
+   campo (0px de folga, medido). Nao e regressao do tema; e do markup de origem,
+   que o tema limpo apenas tornou visivel. */
+.pf-v5-c-form__group > .pf-v5-c-form__label {
+  padding-bottom: 0.7rem !important;
+}
+
+/* ---------- Marca clicavel ---------- */
+
+/* A marca virou link para o app (realm.displayNameHtml). Como e a saida do
+   fluxo de login, precisa de affordance e de foco visivel pra teclado. */
+/* A regra generica de link mais abaixo pinta todo <a> de violeta; a marca
+   precisa voltar ao tom de tinta, mantendo so o ponto violeta. */
+a.hs-brand {
+  color: var(--hs-ink) !important;
+  text-decoration: none !important;
+  border-radius: 0.5rem;
+}
+
+a.hs-brand .hs-brand__dot {
+  color: var(--hs-violet) !important;
+}
+
+a.hs-brand:hover .hs-brand__dot {
+  color: var(--hs-ink);
+}
+
+a.hs-brand:focus-visible {
+  outline: 2px solid var(--hs-violet);
+  outline-offset: 4px;
+}
+
+/* ---------- Mobile ---------- */
+
+/* Ate 768px o cartao ocupa a tela inteira, entao o titulo acompanha a marca e
+   fica centralizado — mesma decisao tomada no login do app.
+   Os rotulos dos campos NAO sao centralizados de proposito: eles precisam
+   alinhar pela borda esquerda do input, senao a leitura de "qual rotulo
+   pertence a qual campo" se perde. */
+@media (max-width: 768px) {
+  #kc-page-title {
+    text-align: center !important;
+  }
+
+  .pf-v5-c-login__main-header {
+    text-align: center !important;
+  }
+}

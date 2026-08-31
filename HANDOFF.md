@@ -302,6 +302,21 @@ atualizado junto. Commits locais, ainda sem push/integração à `main` nesta se
       `space-between`, `flex-start`, painel violeta presente). **25/25 Vitest +
       7/7 E2E**, TypeScript e lint aprovados.
 
+- [x] **Login do Keycloak: rótulos, mobile e marca clicável (31/08):** três ajustes.
+      (1) Os rótulos encostavam no campo — **0px medidos**. Não era regressão do
+      tema: o template do Keycloak renderiza `.pf-v5-c-form__label` como filho
+      direto de `.pf-v5-c-form__group`, sem o wrapper `.pf-v5-c-form__group-label`
+      onde o PatternFly aplica o `padding-bottom`. Corrigido no seletor de origem;
+      folga do texto ao campo agora de **11px**. (2) Até 768px o título do cartão
+      centraliza junto com a marca; os rótulos dos campos continuam à esquerda de
+      propósito, alinhados à borda do input — centralizá-los quebraria a
+      associação rótulo↔campo. (3) A marca virou link para `http://localhost:3000`
+      via `realm.displayNameHtml`; o sanitizador do Keycloak preservou o `<a>` e
+      ainda adicionou `rel="nofollow"`. Nome acessível "Voltar para o Hypesoft",
+      sem sublinhado, com foco visível para teclado. A regra genérica de link
+      pintava a marca de violeta; corrigida para o tom de tinta com o ponto
+      violeta. **7/7 E2E**; 375px sem overflow.
+
 ### Pendente
 
 | # | Bloco | Status |
@@ -329,6 +344,7 @@ atualizado junto. Commits locais, ainda sem push/integração à `main` nesta se
 | 20 | Diferenciais: health checks detalhados de todos os serviços | ✅ Feito — Keycloak + Mongo, JSON por check |
 | 21 | UX: rótulo do botão de login sem nome de infraestrutura | ✅ Feito — "Entrar"; nota preserva a menção |
 | 22 | Login: centralização do conteúdo no mobile | ✅ Feito — centralizado até `lg`, desktop intacto |
+| 23 | Keycloak: espaçamento de rótulos, mobile e marca clicável | ✅ Feito — 0px → 11px, título centrado, marca com link |
 
 **Próximo passo imediato:** integrar/publicar os commits de `codex/completion` no
 GitHub e gravar o **vídeo de 5–10 minutos** (gravação humana, nenhuma
@@ -850,4 +866,5 @@ Preencher ao fim de cada bloco. Ajuda a próxima ferramenta a saber onde parou e
 | 31/08 ~10h55 | README + fechamento da auditoria | Contagens e cobertura atualizadas (74 backend, 90,4%), comando de medicao documentado, secoes de observabilidade/performance/identidade visual e tabela "o que ficou de fora" reescrita distinguindo "Pontos Extras (Opcionais)" de "Diferenciais". Regressao final: 7/7 E2E, 25/25 Vitest, 74/74 backend, 6/6 containers healthy. | Restam em aberto de "Diferenciais": metricas customizadas/APM e testes de mutacao — ambos justificados no README. Publicacao dos commits e video humano continuam pendentes. |
 | 31/08 ~11h20 | Rotulo do botao de login | "Entrar com Keycloak" -> "Entrar", mantendo a nota abaixo que cita a autenticacao do Keycloak. Decisao de Samuel por um meio-termo: a chamada principal fala a lingua de quem usa e a integracao continua visivel na tela, inclusive para quem assistir o video rapido. Seletores de E2E atualizados nos dois arquivos que casavam pelo texto antigo. 25/25 Vitest, 7/7 E2E, TypeScript e lint. | Nenhuma alteracao em `signIn("keycloak")`, provider OIDC, roles ou middleware — so texto visivel. Comentario no codigo registra o porque, para nao parecer descuido numa leitura futura. |
 | 31/08 ~11h40 | Login centralizado no mobile | Conteudo da coluna de login centralizado abaixo de `lg` (marca, icone, titulo, descricao e rotulo do botao), com `text-center lg:text-left` e `justify-center lg:justify-between` no botao. Respiro vertical menor no mobile. Verificado por medicao de DOM: 375px com deslocamento 0 do centro nos tres elementos e sem overflow; 1280px preservado. 25/25 Vitest, 7/7 E2E, TypeScript e lint. | A captura de tela do navegador integrado saiu com a pagina repetida (artefato do painel, nao da pagina) — a conferencia foi feita por `getBoundingClientRect` e `getComputedStyle`, alem da regressao E2E. Nenhuma mudanca em autenticacao, rotas ou permissoes. |
+| 31/08 ~12h10 | Keycloak: rotulos, mobile e marca clicavel | Rotulos colados no campo (0px) corrigidos para 11px — causa era o markup do proprio Keycloak, que omite o wrapper `.pf-v5-c-form__group-label` alvo do padding do PatternFly, e nao o tema. Titulo do cartao centralizado ate 768px, com os rotulos mantidos a esquerda para nao quebrar a associacao rotulo-campo. Marca virou link para o app via `displayNameHtml`; sanitizador preservou o `<a>` e adicionou `rel="nofollow"`. 7/7 E2E, 375px sem overflow. | A primeira medicao do gap usou `getBoundingClientRect().bottom` do rotulo, que inclui o padding e por isso reportava 0 mesmo apos a correcao; refeita com `Range.selectNodeContents` sobre o texto. A regra generica `a { color }` do tema pintava a marca de violeta — resolvida com override especifico. Clique no link nao pode ser exercitado: o painel do navegador travou; verificado por `href` e nome acessivel. |
 | | | | |
