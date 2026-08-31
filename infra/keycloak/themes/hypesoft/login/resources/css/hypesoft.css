@@ -226,22 +226,19 @@ a.hs-brand:focus-visible {
    alinhar pela borda esquerda do input, senao a leitura de "qual rotulo
    pertence a qual campo" se perde. */
 @media (max-width: 768px) {
-  /* Espelha o login do app: a MARCA fica fixa no topo e so o cartao e
-     centralizado no espaco restante. Centralizar o .pf-v5-c-login inteiro
-     resolveria o vazio embaixo, mas desceria a marca junto — e ela precisa
-     ficar na mesma altura nas duas telas, senao a transicao app -> Keycloak
-     mostra o logotipo saltando.
-     O container ja recebe a altura total via align-items: stretch (padrao);
-     as margens automaticas no main o centralizam abaixo do header. */
-  .pf-v5-c-login__container {
-    display: flex !important;
-    flex-direction: column !important;
-    min-height: 100%;
-  }
-
-  .pf-v5-c-login__main {
-    margin-top: auto !important;
-    margin-bottom: auto !important;
+  /* Marca e cartao centralizados JUNTOS, como um bloco unico.
+     Duas tentativas anteriores falharam e vale registrar por que:
+     1. Deixar no padrao do PatternFly encostava o bloco no topo e sobrava um
+        terco de tela vazio embaixo.
+     2. Fixar a marca no topo e centralizar so o cartao criava tres zonas
+        soltas — logo, vazio, cartao pendurado. O login do APP tem o mesmo vao
+        entre marca e conteudo, mas la existe um rodape ancorando a base; aqui
+        nao ha nada embaixo, entao o cartao fica orfao.
+     Centralizar o conjunto e o que se sustenta em qualquer altura de tela. A
+     marca fica mais baixa que no app, o que e uma diferenca pequena perto de
+     uma composicao que nao fecha. */
+  .pf-v5-c-login {
+    align-items: center !important;
   }
 
   #kc-page-title {

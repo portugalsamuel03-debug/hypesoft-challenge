@@ -353,6 +353,17 @@ atualizado junto. Commits locais, ainda sem push/integração à `main` nesta se
       dois** e início do conteúdo em 263px (app) contra 265px (Keycloak).
       **7/7 E2E**, sem overflow.
 
+- [x] **Correção: bloco de login do Keycloak como unidade (31/08):** fixar a marca
+      no topo e centralizar só o cartão (tentativa anterior) criava três zonas
+      soltas — logo, vazio e cartão pendurado. O diagnóstico que motivou aquela
+      tentativa estava errado: o login do app tem o mesmo vão entre marca e
+      conteúdo, mas lá existe um **rodapé ancorando a base**; no Keycloak não há
+      nada embaixo, então o cartão ficava órfão. Marca e cartão voltam a ser
+      centralizados **juntos**, com vão fixo de 24px entre eles. Estável em todas
+      as alturas testadas: 87/87 em 667px, 160/160 em 812px, 122/122 no desktop.
+      A marca fica mais baixa que no app — diferença pequena perto de uma
+      composição que não fecha. **7/7 E2E**, sem overflow.
+
 ### Pendente
 
 | # | Bloco | Status |
@@ -385,6 +396,7 @@ atualizado junto. Commits locais, ainda sem push/integração à `main` nesta se
 | 25 | Keycloak: azul residual no foco do "mostrar senha" | ✅ Feito — violeta nos 3 estados; varredura sem azuis |
 | 26 | Keycloak: centralização no mobile e marca igual à do app | ✅ Feito — 160/160px; wordmark 23px e gap 12px |
 | 27 | Correção: marca fixa no topo no login do Keycloak | ✅ Feito — marca 24px nos dois; conteúdo 263 vs 265px |
+| 28 | Correção: login do Keycloak centralizado como bloco único | ✅ Feito — 87/87, 160/160 e 122/122; vão fixo de 24px |
 
 **Próximo passo imediato:** integrar/publicar os commits de `codex/completion` no
 GitHub e gravar o **vídeo de 5–10 minutos** (gravação humana, nenhuma
@@ -911,4 +923,5 @@ Preencher ao fim de cada bloco. Ajuda a próxima ferramenta a saber onde parou e
 | 31/08 ~12h45 | Azul residual do "mostrar senha" | Tokens `--pf-v5-c-button--m-control--{hover,focus,active}--after--BorderBottomColor` sobrescritos para violeta; linha em repouso no cinza da borda e icone acompanhando. Os tokens do botao sao distintos dos do `form-control`, por isso a correcao anterior nao alcancava este ponto. Varredura de cores computadas em toda a pagina (7 propriedades x elementos x pseudo-elementos) retornou zero azuis. 7/7 E2E. | O primeiro detector de azul classificava o violeta da marca como azul (b=255 dominante); refeito exigindo verde alto, que separa o azul do PatternFly (31,167,248) do violeta (125,0,255). |
 | 31/08 ~13h05 | Keycloak centralizado e marca alinhada | Cartao centralizado verticalmente ate 768px (`align-items: center` no `.pf-v5-c-login`, que ja tinha a altura da viewport mas alinhava ao topo): de 117px/320px vazios para 160px/160px. Wordmark de 25,6px para 23px e gap de 9,6px para 12px, espelhando `brand.tsx` — o simbolo ja era 36x32 nos dois. Desktop preservado (122/122). 7/7 E2E. | As medidas da marca agora estao duplicadas em dois lugares (CSS do tema e componente React) por serem stacks distintas; comentario no CSS aponta o arquivo de origem para quem for alterar. |
 | 31/08 ~13h25 | Marca fixa no topo no Keycloak | Centralizar o `.pf-v5-c-login` inteiro (tarefa anterior) resolvia o vazio embaixo mas descia a marca, quebrando a padronizacao com o app — onde a marca e fixa no topo e so o conteudo abaixo centraliza. Refeito com o container em coluna flex e margens automaticas no `.pf-v5-c-login__main`, centralizando o cartao apenas no espaco restante. Marca a 24px nas duas telas; inicio do conteudo 263px (app) vs 265px (Keycloak). 7/7 E2E. | Regressao introduzida e corrigida dentro da mesma sessao, detectada por revisao visual de Samuel e nao pelos testes — E2E cobre comportamento, nao composicao. Vale lembrar disso ao avaliar o peso da conferencia manual antes do video. |
+| 31/08 ~13h50 | Login do Keycloak como bloco unico | Terceira e ultima composicao. Padrao do PatternFly encostava tudo no topo com um terco de tela vazio; fixar a marca no topo e centralizar so o cartao criava logo orfao, vazio e cartao pendurado. A causa do engano: o login do app tem o mesmo vao, mas com rodape ancorando a base — o Keycloak nao tem rodape. Marca e cartao centralizados juntos, vao de 24px entre eles, estavel em 667/812/desktop (87/87, 160/160, 122/122). 7/7 E2E. | Trade-off aceito e registrado no CSS: a marca fica mais baixa que no app. As tres tentativas estao comentadas no arquivo para nao serem refeitas. Duas regressoes visuais nesta sequencia passaram pelos E2E sem falhar — reforca que a conferencia visual manual antes do video e obrigatoria. |
 | | | | |
