@@ -19,9 +19,9 @@ import { formatCurrency } from "@/lib/utils";
 // Nao temos serie historica no dominio (catalogo e estoque sao estado atual, nao
 // eventos), entao inventar tendencia seria mentira. O chip aqui carrega uma
 // proporcao real derivada dos mesmos dados do dashboard.
-function MetricCard({ title, value, description, icon: Icon, warning, chip }: { title: string; value: string | number; description: string; icon: LucideIcon; warning?: boolean; chip?: { label: string; variant: "secondary" | "warning" | "success" } }) {
-  return (
-    <Card>
+function MetricCard({ title, value, description, icon: Icon, warning, chip, href, hrefLabel }: { title: string; value: string | number; description: string; icon: LucideIcon; warning?: boolean; chip?: { label: string; variant: "secondary" | "warning" | "success" }; href?: string; hrefLabel?: string }) {
+  const card = (
+    <Card className={href ? "h-full transition-colors hover:border-primary/40" : undefined}>
       <CardHeader className="flex-row items-center justify-between gap-3 pb-4">
         <CardTitle className="text-xs">{title}</CardTitle>
         <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${warning ? "bg-warning-muted text-warning" : "bg-accent text-primary"}`}><Icon aria-hidden="true" className="h-[18px] w-[18px]" /></span>
@@ -34,6 +34,20 @@ function MetricCard({ title, value, description, icon: Icon, warning, chip }: { 
         <p className="mt-3 text-xs text-muted-foreground">{description}</p>
       </CardContent>
     </Card>
+  );
+
+  // O card inteiro vira o link, não um "ver mais" solto: o alvo fica grande e a
+  // métrica leva direto para a tela onde se age sobre ela. O rótulo acessível
+  // descreve o destino, já que o conteúdo visível é um número.
+  if (!href) return card;
+  return (
+    <Link
+      href={href}
+      aria-label={hrefLabel ?? title}
+      className="rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+    >
+      {card}
+    </Link>
   );
 }
 
@@ -58,10 +72,13 @@ export default function DashboardPage() {
         <>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             <MetricCard title="Total de produtos" value={data.totalProducts} description="Produtos cadastrados no catálogo" icon={Package}
+              href="/products" hrefLabel={`Total de produtos: ${data.totalProducts}. Ir para o catálogo`}
               chip={data.productsByCategory.length > 0 ? { label: `${data.productsByCategory.length} categorias`, variant: "secondary" } : undefined} />
             <MetricCard title="Valor total em estoque" value={formatCurrency(data.totalStockValue)} description="Soma do preço × quantidade de cada produto" icon={Banknote}
+              href="/stock" hrefLabel="Valor total em estoque. Ir para o estoque"
               chip={data.totalProducts > 0 ? { label: `${formatCurrency(data.totalStockValue / data.totalProducts)} por produto`, variant: "success" } : undefined} />
             <MetricCard title="Estoque baixo" value={data.lowStockProducts.length} description="Produtos com menos de 10 unidades" icon={AlertTriangle} warning
+              href="/stock" hrefLabel={`Estoque baixo: ${data.lowStockProducts.length} produtos. Ir para o estoque`}
               chip={data.totalProducts > 0 ? { label: `${Math.round((data.lowStockProducts.length / data.totalProducts) * 100)}% do catálogo`, variant: "warning" } : undefined} />
           </div>
 

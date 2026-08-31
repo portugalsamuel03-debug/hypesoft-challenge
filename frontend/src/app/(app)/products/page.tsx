@@ -17,22 +17,12 @@ import { useCategories } from "@/hooks/useCategories";
 import { useCreateProduct, useDeleteProduct, useProducts, useUpdateProduct, useUpdateProductStock } from "@/hooks/useProducts";
 import { useRoles } from "@/hooks/useRoles";
 import { ApiError } from "@/lib/api-client";
+import { stockSeverity } from "@/lib/stock";
 import { cn, formatCurrency } from "@/lib/utils";
 import { Product } from "@/types/product";
 
 const PAGE_SIZE = 10;
 const ALL_CATEGORIES = "all";
-
-// Mesma escala de severidade da tabela de estoque baixo do dashboard: sem isto,
-// um produto com 2 unidades aparecia em vermelho lá e em âmbar aqui. `isLowStock`
-// (abaixo de 10) continua vindo do Domain e é a única regra de negócio; o corte
-// em 3 é só de leitura, para separar "acabando" de "baixo".
-const CRITICAL_STOCK = 3;
-
-function stockVariant(product: { isLowStock: boolean; stockQuantity: number }) {
-  if (product.stockQuantity <= CRITICAL_STOCK) return "critical" as const;
-  return product.isLowStock ? ("warning" as const) : ("success" as const);
-}
 
 export default function ProductsPage() {
   const { canManage, isAdmin } = useRoles();
@@ -219,7 +209,7 @@ export default function ProductsPage() {
                         className={cn("min-h-11 min-w-11 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", canManage && "cursor-pointer underline-offset-2 hover:underline")}
                         title={canManage ? "Atualizar estoque" : undefined}
                       >
-                        <Badge variant={stockVariant(product)} className="gap-1.5 font-medium tabular-nums"><span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current" />{product.stockQuantity}</Badge>
+                        <Badge variant={stockSeverity(product.stockQuantity, product.isLowStock)} className="gap-1.5 font-medium tabular-nums"><span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current" />{product.stockQuantity}</Badge>
                       </button>
                     </TableCell>
                     {canManage && (

@@ -10,6 +10,7 @@ import { DataState } from "@/components/ui/data-state";
 import { Input } from "@/components/ui/input";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { stockSeverity } from "@/lib/stock";
 import { cn } from "@/lib/utils";
 import type { Product } from "@/types/product";
 
@@ -18,20 +19,15 @@ type SortOrder = `${SortKey}:${"asc" | "desc"}`;
 const collator = new Intl.Collator("pt-BR", { sensitivity: "base", numeric: true });
 const normalizeSearch = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR");
 
-// A regra de negócio continua sendo uma só: estoque baixo é abaixo de 10
-// unidades (Product.IsLowStock no Domain). Este corte é apenas de LEITURA —
-// serve para diferenciar visualmente o que está prestes a acabar do que só está
-// baixo, já que 1 e 9 unidades exigem urgências bem diferentes de reposição.
-// Não existe threshold novo na API nem no domínio.
-const CRITICAL_STOCK = 3;
-
+// Severidade compartilhada com a pagina de Estoque e a lista de Produtos
+// (src/lib/stock.ts), para a mesma quantidade nao ser lida de tres formas.
 function StockBadge({ quantity }: { quantity: number }) {
   if (quantity === 0) {
     return <Badge variant="critical" className="whitespace-nowrap font-semibold">Esgotado</Badge>;
   }
-  const critical = quantity <= CRITICAL_STOCK;
+  const severity = stockSeverity(quantity, true);
   return (
-    <Badge variant={critical ? "critical" : "warning"} className={`whitespace-nowrap tabular-nums ${critical ? "font-semibold" : "font-medium"}`}>
+    <Badge variant={severity} className={cn("whitespace-nowrap tabular-nums", severity === "critical" ? "font-semibold" : "font-medium")}>
       {quantity} un.
     </Badge>
   );

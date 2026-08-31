@@ -26,6 +26,41 @@ for (const role of ["Manager", "User"] as const) {
     await navigate(page, "Categorias");
     await expect(page.getByRole("button", { name: "Nova categoria", exact: true })).toHaveCount(role === "Manager" ? 1 : 0);
     await expect(page.getByRole("button", { name: "Excluir", exact: true })).toHaveCount(0);
+
+    // Página de Estoque: a edição é ManagerOrAdmin no PATCH /{id}/stock, então
+    // a coluna de ações só existe para quem pode. Esconder o botão é UX; abaixo
+    // conferimos que a API recusa de verdade, que é o que garante a regra.
+    await navigate(page, "Estoque");
+    // Espera a tabela ter dados ANTES de contar os botões. Sem isto, o ramo do
+    // Manager media a tela ainda vazia (count() não re-tenta) e o do User
+    // passaria à toa, achando ausência onde só havia carregamento.
+    await expect(page.getByRole("table", { name: "Estoque dos produtos" }).locator("tbody tr").first()).toBeVisible();
+    const edits = page.getByRole("button", { name: /^Atualizar estoque de/ });
+    if (role === "Manager") {
+      await expect(edits.first()).toBeVisible();
+    } else {
+      await expect(edits).toHaveCount(0);
+    }
+
+    const forbidden = await page.evaluate(async () => {
+      const session = await fetch("/api/auth/session").then(response => response.json());
+      const list = await fetch("http://localhost:5000/api/products?pageSize=1", {
+        headers: { Authorization: `Bearer ${session.accessToken}` },
+      }).then(response => response.json());
+      // Só o status é devolvido ao teste: o token nunca sai desta função, para
+      // não vazar em relatório de falha.
+      // Reenvia a quantidade ATUAL: prova a autorização sem alterar dado algum.
+      // Com um valor diferente, este teste mudaria o estoque semeado e quebraria
+      // os cenários seguintes, que contam produtos com estoque baixo.
+      const product = list.items[0];
+      const patch = await fetch(`http://localhost:5000/api/products/${product.id}/stock`, {
+        method: "PATCH",
+        headers: { Authorization: `Bearer ${session.accessToken}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ quantity: product.stockQuantity }),
+      });
+      return patch.status;
+    });
+    expect(forbidden).toBe(role === "Manager" ? 200 : 403);
   });
 }
 

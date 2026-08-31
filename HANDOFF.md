@@ -493,6 +493,29 @@ atualizado junto. Commits locais, ainda sem push/integração à `main` nesta se
       corretamente escondidos por `canManage`. Asserção adicionada ao E2E de
       permissões, que já roda com Manager e User reais. **33/33 Vitest + 7/7 E2E.**
 
+- [x] **Página de Estoque (/stock) — 31/08:** "Controle de Estoque" é
+      funcionalidade nomeada pelo desafio e era a única das três sem lugar na
+      navegação; atualizar quantidade só era possível clicando no número dentro
+      de Produtos, afordância que só se descobria lendo o texto de ajuda. Nova
+      rota com busca, filtro por categoria, alternância "só estoque baixo",
+      coluna de situação (Esgotado/Crítico/Baixo/Regular) e menor estoque
+      primeiro. **Zero mudança no backend** — `GET /api/products` e
+      `PATCH /{id}/stock` já existiam e são testados.
+      **Permissões:** a coluna "Ações" inteira só existe para Manager/Admin,
+      espelhando `[Authorize(Roles = ManagerOrAdmin)]`. O E2E confere nas duas
+      roles reais **e** que a API responde 403 ao User e 200 ao Manager — a UI
+      esconder é só UX. **7 testes de unidade** cobrindo o corte por role,
+      severidade, ordenação e filtros.
+
+- [x] **Atalhos no dashboard (31/08):** os três cards de métrica viraram links —
+      produtos para `/products`, valor e estoque baixo para `/stock` — com o card
+      inteiro clicável e rótulo acessível descrevendo o destino (o conteúdo
+      visível é só um número).
+
+- [x] **Severidade de estoque centralizada (31/08):** `src/lib/stock.ts` reúne o
+      limite, o corte crítico e os rótulos. Estava duplicado em dois lugares e a
+      página nova seria a terceira cópia.
+
 ### Pendente
 
 | # | Bloco | Status |
@@ -539,6 +562,8 @@ atualizado junto. Commits locais, ainda sem push/integração à `main` nesta se
 | 39 | Critério "menos de 10 unidades" explícito no dashboard | ✅ Feito |
 | 40 | Correção do E2E mobile instável (hidratação) | ✅ Feito — 6/6 execuções seguidas |
 | 41 | Rótulo do atalho do dashboard conforme a role | ✅ Feito — "Ver produtos" para User; coberto por E2E |
+| 42 | Página dedicada de Estoque com edição por role | ✅ Feito — 40/40 Vitest; E2E confere UI e 403 da API |
+| 43 | Atalhos dos cards do dashboard para produtos/estoque | ✅ Feito |
 
 **Próximo passo imediato:** integrar/publicar os commits de `codex/completion` no
 GitHub e gravar o **vídeo de 5–10 minutos** (gravação humana, nenhuma
@@ -1077,4 +1102,5 @@ Preencher ao fim de cada bloco. Ajuda a próxima ferramenta a saber onde parou e
 | 31/08 ~19h00 | Auditoria completa | Varredura dirigida por Playwright em 320/375/768/1280px sobre login do app, login do Keycloak, dashboard, produtos, categorias e modal: overflow, alinhamento, alvos de toque, carregamento do tema e console. Zero achados na execucao final. A inspecao das capturas revelou o que as metricas nao pegaram: a escala de severidade do estoque existia so no dashboard, entao 2 unidades apareciam vermelhas la e ambar em Produtos — unificado. 74/74 backend, 27/27 Vitest, 7/7 E2E, 6/6 healthy. | Duas licoes de metodo registradas: (1) medir logo apos o elemento aparecer no DOM da falso positivo — a primeira execucao acusou "rotulo colado" em todos os viewports porque o CSS do tema ainda estava em voo; passou a esperar as folhas carregarem; (2) o skip link tem 1px por design ate receber foco, e a verificacao correta e checar a altura COM foco, nao ignorar o elemento. Script de auditoria e config temporaria removidos apos o uso. |
 | 31/08 ~20h30 | Combobox com busca, criterio explicito e teste instavel | Tres seletores de categoria viraram combobox com busca (`SearchableSelect` proprio, sem dependencia nova; ARIA de combobox, teclado completo, busca sem acento). Cabecalho do estoque baixo passou a declarar "menos de 10 unidades". Helper de E2E corrigido: o clique no menu caia antes da hidratacao e se perdia, causando falha em ~1 de 3 execucoes no mobile. 33/33 Vitest (6 novos), 7/7 E2E, 74/74 backend. | O Radix Select nao aceita campo de busca porque captura as teclas para o proprio typeahead — dai o componente proprio em vez de adaptar o existente. A instabilidade so apareceu por rodar a suite repetidas vezes; uma execucao unica passava e escondia o problema. Verificacao visual do combobox feita por captura via Playwright, porque a sessao do navegador integrado esta com token invalido desde a recriacao do Keycloak. |
 | 31/08 ~21h00 | Rotulo do atalho por role | "Gerenciar produtos" aparecia para o User. Nao era vazamento de permissao (leitura do catalogo e liberada e a sidebar ja leva la), mas o verbo prometia uma acao que a API recusa. Passou a usar `useRoles`: "Gerenciar produtos" para Manager/Admin, "Ver produtos" para User. Asercao no E2E de permissoes, que ja executa com Manager e User reais. 33/33 Vitest, 7/7 E2E. | Era o unico controle da UI sem verificacao de role — `Novo produto` e `Nova categoria` ja estavam corretos. Achado por inspecao humana, nao pelos testes: as suites verificavam presenca/ausencia de botoes de escrita, e nunca que o texto de um link condiz com a permissao. |
+| 31/08 ~22h30 | Pagina de Estoque e atalhos | Rota /stock com busca, filtro por categoria, alternancia "so estoque baixo", coluna de situacao e menor estoque primeiro; edicao restrita a Manager/Admin espelhando o PATCH. Cards do dashboard viraram atalhos para produtos/estoque. Severidade centralizada em `lib/stock.ts` (estava duplicada). Zero mudanca no backend: os endpoints ja existiam, e o hook `useLowStockProducts` estava escrito e nunca consumido. 40/40 Vitest (7 novos), 7/7 E2E em 3 execucoes seguidas, 74/74 backend. | Dois erros meus no caminho, ambos corrigidos: (1) a primeira versao do E2E fazia PATCH com `quantity: 999` e alterava dado semeado, quebrando cenarios seguintes — passou a reenviar a quantidade ATUAL, provando a autorizacao sem mutar; o dado poluido (Cadeira com 999 un.) foi restaurado para 15 e o dashboard voltou a R.321,30. (2) usei `count()` logo apos navegar, que nao re-tenta: media a tabela ainda vazia e o ramo do User passaria a toa. Passou a esperar a primeira linha antes de contar. |
 | | | | |

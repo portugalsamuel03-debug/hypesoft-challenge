@@ -42,7 +42,7 @@ async function expectRoleIsSurfaced(page: Page, role: Role) {
   await expect(menu).toHaveCount(0);
 }
 
-export async function navigate(page: Page, label: "Dashboard" | "Produtos" | "Categorias") {
+export async function navigate(page: Page, label: "Dashboard" | "Produtos" | "Estoque" | "Categorias") {
   const trigger = page.getByRole("button", { name: "Abrir menu" });
   if (await trigger.isVisible()) await trigger.click();
   await page.getByRole("navigation", { name: "Navegação principal" }).getByRole("link", { name: label, exact: true }).click();
