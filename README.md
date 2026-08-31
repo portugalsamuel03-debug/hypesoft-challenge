@@ -137,41 +137,57 @@ ambiente local — ver `.env.example`.
 
 ## Funcionalidades
 
-- **Mobile** — cabeçalho com marca/menu e usuário/saída em linhas separadas, menu
-  lateral acessível, navegação por teclado, tabelas com rolagem horizontal própria
-  e formulários adaptados a telas pequenas e modo paisagem.
-- **Produtos** — CRUD completo (nome, descrição, preço, categoria, estoque),
-  busca por nome, filtro por categoria, paginação.
-- **Categorias** — CRUD simples; exclusão é bloqueada (409) se a categoria
-  tiver produtos associados.
-- **Estoque** — atualização manual da quantidade (fluxo separado do CRUD do
-  produto); produtos com menos de 10 unidades aparecem como "estoque baixo".
-- **Dashboard** — total de produtos, valor total em estoque
-  (Σ preço × quantidade), lista de estoque baixo, gráfico de produtos por
-  categoria e proporção de produtos com estoque regular (10 ou mais unidades).
-  Estoque baixo com busca, filtro por categoria e ordenação por produto/categoria/
-  quantidade; menor estoque primeiro por padrão e seletor de ordenação no mobile.
-  Todos os indicadores usam os dados reais da API, sem séries históricas fictícias.
-- **Observabilidade** — logs estruturados com Serilog e correlationId; `/health/live`
-  responde só pela vivacidade do processo e `/health/ready` checa Mongo e Keycloak
-  de verdade, devolvendo JSON com status e duração por dependência.
+- **Produtos** — CRUD completo (nome, descrição, preço, categoria, estoque inicial),
+  busca por nome, filtro por categoria, paginação e ordenação por nome, preço ou
+  quantidade. A ordenação vai até o banco, na mesma consulta que pagina: como a
+  lista é paginada no servidor, ordenar as linhas já recebidas mostraria "o mais
+  barato desta página" em vez do mais barato do catálogo. Categoria não é
+  ordenável porque o nome vem de outra coleção, resolvido em memória depois da
+  consulta.
+- **Categorias** — CRUD simples, com **cor** escolhida entre uma paleta de oito.
+  A paleta é fechada em vez de aceitar um hex livre: com cor arbitrária não há
+  como garantir o contraste do texto sobre a etiqueta. A cor aparece nas tags de
+  Produtos e Estoque. Exclusão é bloqueada (409) se a categoria tiver produtos.
+- **Estoque** — página dedicada, que é onde a reposição acontece. Lista todos os
+  produtos com busca, filtro por categoria, alternância "só estoque baixo",
+  situação (Esgotado / Crítico / Baixo / Regular) e ordenação; menor estoque
+  primeiro por padrão, porque a tela existe para repor. Editar a quantidade é
+  restrito a Manager e Admin, espelhando o `[Authorize]` do `PATCH /{id}/stock`.
+  Produtos é só leitura quanto a estoque: manter os dois caminhos dividiria a
+  responsabilidade.
+- **Dashboard** — total de produtos, valor total em estoque (Σ preço × quantidade),
+  lista de estoque baixo e gráfico de produtos por categoria. Os cards são
+  atalhos para as telas onde se age sobre cada número. Os chips mostram
+  proporções reais (categorias, valor médio por produto, percentual do catálogo
+  em estoque baixo) e não variação mensal: o domínio guarda estado atual, não
+  série histórica, então uma tendência ali seria inventada.
+- **Mobile** — cabeçalho em uma linha com menu à esquerda e usuário à direita,
+  menu lateral acessível, navegação por teclado, tabelas com rolagem própria e
+  formulários adaptados a telas pequenas e modo paisagem.
+- **Observabilidade** — logs estruturados com Serilog e correlationId;
+  `/health/live` responde só pela vivacidade do processo e `/health/ready` checa
+  Mongo e Keycloak de verdade, devolvendo JSON com status e duração por
+  dependência.
 - **Performance** — Output Cache autenticado de 30s com invalidação por escrita
-  ([ADR 0006](docs/adr/0006-output-cache.md)), índices em `Name`/`CategoryId`/
-  `StockQuantity`, paginação e compressão gzip no Nginx (-78% no payload de
-  produtos).
-- **Autenticação** — login via Keycloak, saída da sessão do app, rotas protegidas no
-  frontend (middleware), autorização por role tanto na API
-  (`[Authorize(Roles = ...)]`) quanto na UI (botões escondidos conforme a
-  role — só de UX, quem garante é a API).
-  Consultas não renovam o cookie, para impedir restauração da sessão por respostas
-  atrasadas durante o logout ([ADR 0007](docs/adr/0007-read-only-session-queries.md)).
+  ([ADR 0006](docs/adr/0006-authenticated-catalog-output-cache.md)), índices em `Name`/`CategoryId`/
+  `StockQuantity`, paginação, ordenação no banco e compressão gzip no Nginx
+  (-78% no payload de produtos).
+- **Autenticação** — login via Keycloak, rotas protegidas no frontend
+  (middleware) e autorização por role tanto na API (`[Authorize(Roles = ...)]`)
+  quanto na UI (controles escondidos conforme a role — só de UX, quem garante é
+  a API).
   A saída é integrada com o Keycloak (RP-Initiated Logout): além de limpar a
   sessão do app, encerra a sessão SSO, então o "Entrar" seguinte volta a pedir
-  credenciais. A validade do cookie fica fixa desde o login; não há refresh do
-  access token nem revogação de tokens já emitidos.
+  credenciais ([ADR 0008](docs/adr/0008-rp-initiated-logout.md)).
+  Consultas não renovam o cookie, para impedir restauração da sessão por
+  respostas atrasadas durante o logout
+  ([ADR 0007](docs/adr/0007-read-only-session-queries.md)).
+  Não há refresh do access token: quando ele expira (2h), a API responde 401 e o
+  app leva ao login com um aviso, em vez de mostrar erro genérico de
+  carregamento.
 - **Identidade visual** — tela de login do Keycloak com tema próprio
-  (`infra/keycloak/themes/hypesoft`), herdando `keycloak.v2` e sobrescrevendo só as
-  cores e a marca, para o login não quebrar a identidade entre o app e o Keycloak.
+  (`infra/keycloak/themes/hypesoft`), herdando `keycloak.v2` e sobrescrevendo só
+  as cores e a marca, para o login não quebrar a identidade entre app e Keycloak.
 
 ## Testes
 
@@ -201,15 +217,18 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-74 testes no backend (Domain, Application/Handlers, integração de todos os
-endpoints incluindo `GET /{id}`, validators, cache, invalidação e autorização) e 25 no frontend (utils, formulários,
-hooks, navegação mobile e filtros/ordenação do dashboard) — todos passando.
-Há também **7 cenários E2E** (Chromium desktop/mobile) com Keycloak, API e Mongo reais,
-cobrindo login, permissões, saída da sessão, CRUD, estoque, filtros/ordenação e mobile.
+82 testes no backend (Domain, Application/Handlers, integração de todos os
+endpoints, ordenação com Mongo real atravessando páginas, validators, cache,
+invalidação e autorização) e 44 no frontend (utils, formulários, combobox com
+busca, tabelas de estoque, hooks, navegação mobile e filtros/ordenação) — todos
+passando. Há também **9 cenários E2E** (Chromium desktop/mobile) com Keycloak,
+API e Mongo reais, cobrindo login, permissões por role (inclusive checando que a
+API responde 403 a quem a UI não oferece a ação), saída da sessão com encerramento
+do SSO, sessão expirada, CRUD, estoque, ordenação e mobile.
 Veja [como rodar e diagnosticar os E2E](docs/testing/e2e.md).
 
-Cobertura de linhas do backend em **90,4%** (branches 61,7%), acima dos 85% pedidos
-no desafio. Para medir:
+Cobertura de linhas do backend em **87,5%** (branches 63,6%), acima dos 85%
+pedidos no desafio. Para medir:
 
 ```bash
 dotnet test backend/Hypesoft.sln --collect:"XPlat Code Coverage"
@@ -253,7 +272,7 @@ em **"Pontos Extras (Opcionais)"** do desafio; os dois últimos são de
 | Exportação em PDF | Nenhum relatório do escopo precisa sair da tela; o dashboard é operacional, não um documento. |
 | Redis | O Output Cache em memória atende a instância única atual; Redis e invalidação distribuída fariam sentido ao escalar horizontalmente. |
 | Métricas customizadas / APM | Há logs estruturados com correlationId e health checks por dependência. Métricas exigiriam um coletor (Prometheus/OpenTelemetry) no Compose, e a regra do projeto foi não arriscar o `docker compose up` por observabilidade que ninguém consumiria numa avaliação local. |
-| Testes de mutação | A suíte tem 74 testes e 90,4% de cobertura; mutação seria o passo seguinte, para medir a *qualidade* dessas asserções — mas o retorno não se paga no prazo desta entrega. |
+| Testes de mutação | A suíte tem 82 testes de backend e 87,5% de cobertura; mutação seria o passo seguinte, para medir a *qualidade* dessas asserções — mas o retorno não se paga no prazo desta entrega. |
 
 ## Postman
 
@@ -280,14 +299,14 @@ backend/tests/
 
 frontend/src/
 ├── app/                # Rotas (App Router) — (app)/ é a área autenticada, login/ fica fora
-├── components/{ui,forms,charts,layout,providers}/
+├── components/{ui,forms,charts,layout,dashboard,stock,providers}/
 ├── hooks/              # TanStack Query hooks + useRoles
 ├── services/           # Chamadas HTTP à API
 ├── types/
-└── lib/                # api-client, utils
+└── lib/                # api-client, utils, escala de estoque, paleta de categorias
 
 infra/
-├── keycloak/           # Realm exportado (roles, client, usuários de teste)
+├── keycloak/           # Realm exportado (roles, client, usuários) e tema de login da marca
 └── nginx/              # Reverse proxy (/api, /swagger)
 
 docs/adr/                # Registro de decisões técnicas

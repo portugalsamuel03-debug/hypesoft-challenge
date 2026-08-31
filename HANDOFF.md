@@ -588,6 +588,18 @@ atualizado junto. Commits locais, ainda sem push/integração à `main` nesta se
       ADR 0007. **44/44 Vitest + 9/9 E2E**, com cenário novo que intercepta a API
       com 401 e exige o aviso e a sessão nula.
 
+- [x] **README e C4 atualizados (01/09):** a documentação estava descrevendo o
+      sistema anterior a esta sessão. README: funcionalidades reescritas com a
+      página de Estoque, ordenação no servidor, cores de categoria, atalhos do
+      dashboard e tratamento de sessão expirada; contagens corrigidas para
+      **82 backend / 44 Vitest / 9 E2E** e cobertura remedida em **87,5%**
+      (caiu de 90,4% porque entrou código de produção novo; segue acima dos 85%
+      exigidos); estrutura de pastas com os diretórios novos. C4: containers e
+      componentes atualizados (telas, logout RP-initiated, ordenação no
+      repositório) e duas notas novas explicando por que a ordenação de produtos
+      desce ao banco enquanto Estoque ordena em memória, e o ciclo de vida da
+      sessão. Um link de ADR quebrado foi encontrado na conferência e corrigido.
+
 ### Pendente
 
 | # | Bloco | Status |
@@ -641,6 +653,7 @@ atualizado junto. Commits locais, ainda sem push/integração à `main` nesta se
 | 46 | Cores nas categorias, refletidas nas etiquetas | ✅ Feito — paleta fechada; 82/82 backend, 42/42 Vitest |
 | 47 | Ordenação no Estoque e cabeçalho ordenável compartilhado | ✅ Feito — 3 cópias viraram 1; 44/44 Vitest |
 | 48 | Sessão expirada leva ao login com aviso | ✅ Feito — 401 deixa de virar erro genérico; 9/9 E2E |
+| 49 | README e C4 alinhados ao estado atual | ✅ Feito — contagens, funcionalidades e diagramas |
 
 **Próximo passo imediato:** integrar/publicar os commits de `codex/completion` no
 GitHub e gravar o **vídeo de 5–10 minutos** (gravação humana, nenhuma
@@ -1185,4 +1198,5 @@ Preencher ao fim de cada bloco. Ajuda a próxima ferramenta a saber onde parou e
 | 01/09 ~01h40 | Cores nas categorias | Enum `CategoryColor` (paleta fechada de 8 cores) do Domain ate a UI: mapeamento Bson manual, DTOs, commands, controller, seed e `categoryColor` no ProductDto resolvido junto com o nome. Etiquetas coloridas em Produtos e Estoque, icone colorido em Categorias e seletor em radiogroup no formulario. `JsonStringEnumConverter` na API. 82/82 backend, 42/42 Vitest, 8/8 E2E. | Tres armadilhas encontradas: (1) enum serializava como numero, entao o front recebia `0` e caia na cor default sem erro; corrigido na API e nas opcoes do cliente de teste (15 testes quebraram ate centralizar em `HttpClientExtensions.Json`). (2) O `content` do tailwind.config listava pages/components/app e nao src/lib, onde a paleta ficou — as classes nunca eram geradas e as etiquetas saiam sem fundo, sem erro de build; glob trocado por `./src/**`. (3) Categorias ja gravadas nao tem o campo e caem no default do enum (Violet), por isso ele e o primeiro valor; as quatro do banco receberam cores distintas via API. Nenhum teste automatizado pegaria (1) ou (2): cor nao e verificada por eles. |
 | 01/09 ~02h30 | Ordenacao no Estoque | Colunas Produto, Categoria e Estoque ordenaveis na pagina de Estoque, no cliente (a pagina carrega a lista inteira, entao nao ha o risco que obrigou Produtos a ordenar no banco). Situacao ficou de fora por derivar da quantidade. `components/ui/sortable-head.tsx` extraido: as tres tabelas usavam copias quase identicas do mesmo cabecalho. 44/44 Vitest, 8/8 E2E. | O componente e generico na coluna, servindo tanto para ordenacao via API (Produtos) quanto em memoria (Estoque e dashboard). No teste do `aria-sort`, buscar o `columnheader` pelo nome falhou: o nome acessivel e computado de forma diferente no jsdom e no navegador — a assercao passou a ancorar no botao e subir ate o `th`. |
 | 01/09 ~03h10 | Sessao expirada | 401 do api-client passou a limpar a sessao local e redirecionar para `/login?expired=1`, com aviso na tela. Antes, o token vencido (2h, sem refresh — ADR 0007) fazia toda chamada falhar e a UI mostrava "nao foi possivel carregar", indistinguivel de API fora do ar. Guarda `signingOut` evita varios redirects concorrentes. 44/44 Vitest, 9/9 E2E com cenario que intercepta a API com 401. | Diagnostico antes de mexer: API saudavel, token novo com 200, token ausente com 401 — confirmando sessao expirada e nao regressao. A correcao trata o sintoma corretamente; implementar refresh continua fora de escopo pelo ADR 0007, que exige tratar a corrida com o logout. |
+| 01/09 ~04h00 | README e C4 | Documentacao alinhada ao estado atual: pagina de Estoque, ordenacao no servidor, cores de categoria, atalhos do dashboard, sessao expirada e logout integrado. Contagens corrigidas (82 backend, 44 Vitest, 9 E2E) e cobertura remedida em 87,5% de linhas e 63,6% de branches. C4 com containers/componentes atualizados e duas notas novas (por que a ordenacao de produtos vai ao banco e Estoque ordena em memoria; ciclo de vida da sessao). | A cobertura caiu de 90,4% para 87,5% porque entrou bastante codigo de producao novo (ordenacao, cores, health check do Keycloak, rota de logout) sem teste na mesma proporcao; segue acima dos 85% exigidos. Um link de ADR quebrado (`0006-output-cache.md`, nome real `0006-authenticated-catalog-output-cache.md`) foi introduzido por mim ao reescrever a secao e pego na conferencia de links. |
 | | | | |
