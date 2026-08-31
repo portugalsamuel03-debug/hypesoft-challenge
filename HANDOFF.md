@@ -32,7 +32,7 @@ O escopo foi desenhado para 1–2 semanas e está sendo executado em ~1 dia.
 
 ## 2. Estado atual
 
-**Última atualização:** 31/08/2026, ~07h13
+**Última atualização:** 31/08/2026, ~07h15
 
 ### Concluído
 
@@ -150,6 +150,11 @@ O escopo foi desenhado para 1–2 semanas e está sendo executado em ~1 dia.
 
 ### Pendente
 
+- [x] **Extra C4 (31/08):** `docs/architecture/c4.md` com contexto, containers e
+      componentes da API, responsabilidades, protocolos, limites de segurança/cache
+      e mapa de implantação. Revisado contra código, Compose e Nginx. README corrigido
+      para mostrar navegador → API (não servidor Next → API) e ligado ao C4.
+
 | # | Bloco | Status |
 |---|-------|--------|
 | 0 | Setup do repo (`.gitignore`, `.env.example`, estrutura de pastas, `global.json`) | ✅ Feito |
@@ -162,6 +167,7 @@ O escopo foi desenhado para 1–2 semanas e está sendo executado em ~1 dia.
 | 7 | Entrega (README, ADRs, Postman, GitHub público, vídeo) | 🟡 Falta o vídeo |
 | 8 | Cache de consultas frequentes na API | ✅ Feito — ADR 0006, 59/59 testes |
 | 9 | Responsividade e navegação mobile | ✅ Feito — 20/20 testes + browser |
+| 10 | Extra: documentação C4 | ✅ Feito — contexto, containers, componentes |
 
 **Próximo passo imediato:** falta o **vídeo de 5–10 minutos** (gravação humana, nenhuma
 IA grava por você) — roteiro sugerido: demo rápida do CRUD/dashboard logado como Admin,
@@ -199,7 +205,7 @@ oficial, "ShopSense Dashboard - Product Page", está morto/404) tem sidebar **cl
 profissional, mas diverge da referência oficial nesse ponto. Samuel pretende ajustar
 isso por conta própria depois da entrega.
 
-### 📋 Extras pendentes (nenhum foi feito — "Pontos Extras (Opcionais)" do README oficial)
+### 📋 Extras pendentes ("Pontos Extras (Opcionais)" do README oficial)
 
 - GraphQL (alternativa à REST API)
 - Real-time updates via SignalR/WebSockets
@@ -210,7 +216,7 @@ isso por conta própria depois da entrega.
 - Cobertura de testes 85%+ no backend (via coverlet)
 - Redis como estratégia de cache avançada (distinto do item 1 acima, que é o requisito
   básico — Redis é a versão "diferencial")
-- Documentação de arquitetura em C4 Model
+- [x] Documentação de arquitetura em C4 Model — `docs/architecture/c4.md` (31/08)
 - Testes de mutação
 
 Já feitos e que TAMBÉM estavam nessa lista de extras do README oficial (não é preciso
@@ -660,4 +666,5 @@ Preencher ao fim de cada bloco. Ajuda a próxima ferramenta a saber onde parou e
 | 30/08 madrugada de segunda | Bloco 7 | README.md completo (arquitetura, instalação, stack, testes, ADRs, o-que-ficou-de-fora). Collection + environment do Postman testados manualmente ponta a ponta. Teste do zero de verdade: clone numa pasta separada + `up -d --build`, 6/6 healthy, login e dashboard validados via browser sem nenhum ajuste manual. Repositório GitHub público criado (`gh repo create`) e push feito — branch renomeada `master`→`main` pra bater com o CLAUDE.md §12: https://github.com/portugalsamuel03-debug/hypesoft-challenge | Falta só o vídeo de 5–10 min (gravação humana). Depois disso o desafio está 100% entregue — nenhum bloco obrigatório pendente. |
 | 31/08 ~07h05 | Cache obrigatório | Output Cache autenticado em memória (30s, 32 MiB), variação por URL/query/Origin/versão, invalidação após todos os comandos de escrita, proteção contra repopulação concorrente e correlationId por request. ADR 0006 e README atualizados. 59/59 testes backend, incluindo oito novos cenários de cache. | Docker foi restabelecido após reinicialização do computador para ativar virtualização, sem apagar volumes. Próximo: mobile; depois selecionar extras. Vídeo pendente. |
 | 31/08 ~07h13 | Mobile obrigatório | Drawer Radix com navegação compartilhada, rota ativa, Escape/foco e fechamento por rota/breakpoint. Layout, header, tabelas e dialogs ajustados para mobile/paisagem. 20/20 Vitest, TypeScript e build Docker passando. Login Admin e navegação validados no browser real em 320px, paisagem e desktop 1280px, sem erros de console. | 6/6 containers healthy após rebuild de API/frontend. Obrigatórios de código concluídos. Cores preservadas. Próximo: extras C4/E2E conforme tempo; vídeo humano continua pendente. |
+| 31/08 ~07h15 | Extra C4 | Documentação C4 em Mermaid: contexto, aplicações/armazenamento e componentes da API; fluxos HTTP/OAuth/CQRS/cache, implantação e limites. Conferida contra código, Compose e Nginx. Corrigida a seta no README: navegador chama API diretamente. | Nenhuma alteração de runtime. Próximo extra: E2E Playwright. Vídeo continua pendente. |
 | | | | |

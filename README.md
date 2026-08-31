@@ -55,7 +55,8 @@ flowchart TB
 
     Browser -->|login/logout, dashboard, CRUD| Frontend
     Browser -->|redirect OAuth2| Keycloak
-    Frontend -->|Bearer token| API
+    Browser -->|JavaScript: HTTP + Bearer token| API
+    Frontend -->|troca code por token / userinfo| Keycloak
     Nginx --> API
     Nginx --> Keycloak
     API -->|valida JWT| Keycloak
@@ -74,6 +75,10 @@ Hypesoft.API             # Controllers, autenticação, middlewares, Swagger
 
 Regra seguida à risca: **controller nunca fala com repositório direto** —
 tudo passa por um Command ou Query do MediatR.
+
+Veja os [diagramas C4 de contexto, containers e componentes](docs/architecture/c4.md)
+para os limites do sistema, o fluxo real de autenticação e os componentes internos
+da API, incluindo cache e invalidação.
 
 ## Como rodar
 
