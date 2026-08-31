@@ -226,35 +226,29 @@ a.hs-brand:focus-visible {
    alinhar pela borda esquerda do input, senao a leitura de "qual rotulo
    pertence a qual campo" se perde. */
 @media (max-width: 768px) {
-  /* Composicao em tres ancoras, igual ao login do app: marca no topo, cartao
-     centralizado no espaco restante e rodape ancorando a base.
-     Historico das tentativas, pra nao refazer:
-     1. Padrao do PatternFly: bloco encostado no topo, um terco de tela vazio.
-     2. Marca no topo + cartao centralizado, SEM rodape: logo orfao, vazio e
-        cartao pendurado. Faltava a ancora de baixo, que no app existe.
-     3. Marca + cartao centralizados juntos: fechava, mas descia a marca.
-     Com o rodape a marca volta ao topo e a composicao se sustenta. */
-  .pf-v5-c-login__container {
-    display: flex !important;
-    flex-direction: column !important;
-    min-height: 100%;
+  /* Marca e cartao ficam JUNTOS como um grupo centrado, e o rodape sai do fluxo
+     ancorado na base.
+     Quatro tentativas ate chegar aqui; o registro evita refazer:
+     1. Padrao do PatternFly: bloco no topo, um terco de tela vazio embaixo.
+     2. Marca no topo + cartao com margens automaticas: em telas altas os vaos
+        explodiam (169px acima e 215px abaixo em 400x900) e, por causa da altura
+        do rodape, ficavam desiguais — o cartao parecia solto no meio do nada.
+     3. Grupo centrado sem rodape: fechava, mas nada ancorava a base.
+     4. Esta: o rodape em position:absolute nao participa da centralizacao, entao
+        o grupo permanece compacto em qualquer altura e a base fica ancorada.
+     O login do APP tem o mesmo vao em telas altas, mas la o conteudo e texto
+     sobre o mesmo fundo; aqui e um cartao de borda dura, e o vazio salta. */
+  .pf-v5-c-login {
+    position: relative;
+    align-items: center !important;
   }
 
-  /* Margens automaticas absorvem a folga acima e abaixo do cartao em partes
-     iguais e empurram o ::after para a base. */
-  .pf-v5-c-login__main {
-    margin-top: auto !important;
-    margin-bottom: auto !important;
-  }
-
-  /* Mesmo texto do rodape do login do app. Escapes de 6 digitos em vez dos
-     caracteres acentuados: o Keycloak serve o CSS sem declarar charset, e o
-     escape nao depende disso. O nbsp (a0) logo apos o middot (b7) impede que
-     o espaco seguinte seja consumido como terminador do escape. */
   .pf-v5-c-login__container::after {
     content: "Projeto de demonstra\0000e7\0000e3o \0000b7\0000a0Desafio t\0000e9cnico Hypesoft";
-    display: block;
-    padding-top: 1.75rem;
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 1.5rem;
     text-align: center;
     font-size: 0.75rem;
     color: var(--hs-muted);
