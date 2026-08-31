@@ -9,23 +9,26 @@ public class Category
     public string Id { get; private set; } = string.Empty;
     public string Name { get; private set; } = string.Empty;
     public string? Description { get; private set; }
+    public CategoryColor Color { get; private set; }
     public DateTime CreatedAt { get; private set; }
     public DateTime UpdatedAt { get; private set; }
 
     private Category() { }
 
-    public Category(string name, string? description)
+    public Category(string name, string? description, CategoryColor color = CategoryColor.Violet)
     {
         SetName(name);
         Description = description;
+        Color = color;
         CreatedAt = DateTime.UtcNow;
         UpdatedAt = CreatedAt;
     }
 
-    public void Update(string name, string? description)
+    public void Update(string name, string? description, CategoryColor color)
     {
         SetName(name);
         Description = description;
+        Color = color;
         UpdatedAt = DateTime.UtcNow;
     }
 

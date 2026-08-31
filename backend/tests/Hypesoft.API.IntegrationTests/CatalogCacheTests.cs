@@ -42,19 +42,19 @@ public class CatalogCacheTests(CustomWebApplicationFactory factory)
     public async Task ProductCache_SeparatesSearchPaginationAndCategory()
     {
         _client.AuthenticateAs("User");
-        var first = await _client.GetFromJsonAsync<PagedResultDto<ProductDto>>("/api/products?page=1&pageSize=1");
-        var second = await _client.GetFromJsonAsync<PagedResultDto<ProductDto>>("/api/products?page=2&pageSize=1");
+        var first = await _client.GetJsonAsync<PagedResultDto<ProductDto>>("/api/products?page=1&pageSize=1");
+        var second = await _client.GetJsonAsync<PagedResultDto<ProductDto>>("/api/products?page=2&pageSize=1");
         first!.Items.Should().ContainSingle();
         second!.Items.Should().ContainSingle().Which.Id.Should().NotBe(first.Items[0].Id);
 
-        var missing = await _client.GetFromJsonAsync<PagedResultDto<ProductDto>>(
+        var missing = await _client.GetJsonAsync<PagedResultDto<ProductDto>>(
             $"/api/products?page=1&pageSize=1&search={Guid.NewGuid():N}");
         missing!.Items.Should().BeEmpty();
-        var category = await _client.GetFromJsonAsync<PagedResultDto<ProductDto>>(
+        var category = await _client.GetJsonAsync<PagedResultDto<ProductDto>>(
             "/api/products?page=1&pageSize=1&categoryId=000000000000000000000000");
         category!.Items.Should().BeEmpty();
 
-        var pageSize = await _client.GetFromJsonAsync<PagedResultDto<ProductDto>>("/api/products?page=1&pageSize=2");
+        var pageSize = await _client.GetJsonAsync<PagedResultDto<ProductDto>>("/api/products?page=1&pageSize=2");
         pageSize!.Items.Should().HaveCount(2);
         (await _client.GetAsync("/api/products?page=1&pageSize=1")).Headers.Age.Should().NotBeNull();
     }
@@ -79,9 +79,9 @@ public class CatalogCacheTests(CustomWebApplicationFactory factory)
     public async Task ProductWrites_InvalidateListsLowStockAndDashboardImmediately()
     {
         _client.AuthenticateAs("Admin");
-        var categories = await _client.GetFromJsonAsync<List<CategoryDto>>("/api/categories");
+        var categories = await _client.GetJsonAsync<List<CategoryDto>>("/api/categories");
         var categoryId = categories![0].Id;
-        var before = await _client.GetFromJsonAsync<DashboardSummaryDto>("/api/dashboard/summary");
+        var before = await _client.GetJsonAsync<DashboardSummaryDto>("/api/dashboard/summary");
         await WarmCatalogAsync();
 
         var created = await _client.PostAsJsonAsync("/api/products", new
@@ -89,9 +89,9 @@ public class CatalogCacheTests(CustomWebApplicationFactory factory)
             name = $"Cache {Guid.NewGuid():N}", price = 10, categoryId, stockQuantity = 2,
         });
         created.StatusCode.Should().Be(HttpStatusCode.Created);
-        var product = (await created.Content.ReadFromJsonAsync<ProductDto>())!;
+        var product = (await created.Content.ReadJsonAsync<ProductDto>())!;
         await AssertFreshCatalogAsync();
-        var summary = await _client.GetFromJsonAsync<DashboardSummaryDto>("/api/dashboard/summary");
+        var summary = await _client.GetJsonAsync<DashboardSummaryDto>("/api/dashboard/summary");
         summary!.TotalProducts.Should().Be(before!.TotalProducts + 1);
         summary.TotalStockValue.Should().Be(before.TotalStockValue + 20);
         summary.LowStockProducts.Should().Contain(p => p.Id == product.Id);
@@ -102,19 +102,19 @@ public class CatalogCacheTests(CustomWebApplicationFactory factory)
         });
         updated.EnsureSuccessStatusCode();
         await AssertFreshCatalogAsync();
-        summary = await _client.GetFromJsonAsync<DashboardSummaryDto>("/api/dashboard/summary");
+        summary = await _client.GetJsonAsync<DashboardSummaryDto>("/api/dashboard/summary");
         summary!.TotalStockValue.Should().Be(before.TotalStockValue + 40);
         summary.LowStockProducts.Should().Contain(p => p.Id == product.Id && p.Name == product.Name + " updated");
 
         (await _client.PatchAsJsonAsync($"/api/products/{product.Id}/stock", new { quantity = 10 })).EnsureSuccessStatusCode();
         await AssertFreshCatalogAsync();
-        summary = await _client.GetFromJsonAsync<DashboardSummaryDto>("/api/dashboard/summary");
+        summary = await _client.GetJsonAsync<DashboardSummaryDto>("/api/dashboard/summary");
         summary!.TotalStockValue.Should().Be(before.TotalStockValue + 200);
         summary.LowStockProducts.Should().NotContain(p => p.Id == product.Id);
 
         (await _client.DeleteAsync($"/api/products/{product.Id}")).StatusCode.Should().Be(HttpStatusCode.NoContent);
         await AssertFreshCatalogAsync();
-        summary = await _client.GetFromJsonAsync<DashboardSummaryDto>("/api/dashboard/summary");
+        summary = await _client.GetJsonAsync<DashboardSummaryDto>("/api/dashboard/summary");
         summary!.TotalProducts.Should().Be(before.TotalProducts);
         summary.TotalStockValue.Should().Be(before.TotalStockValue);
     }
@@ -127,9 +127,9 @@ public class CatalogCacheTests(CustomWebApplicationFactory factory)
         var name = $"Cache category {Guid.NewGuid():N}";
         var created = await _client.PostAsJsonAsync("/api/categories", new { name });
         created.StatusCode.Should().Be(HttpStatusCode.Created);
-        var category = (await created.Content.ReadFromJsonAsync<CategoryDto>())!;
+        var category = (await created.Content.ReadJsonAsync<CategoryDto>())!;
         await AssertFreshCatalogAsync();
-        var categories = await _client.GetFromJsonAsync<List<CategoryDto>>("/api/categories");
+        var categories = await _client.GetJsonAsync<List<CategoryDto>>("/api/categories");
         categories.Should().Contain(c => c.Id == category.Id);
 
         var productResponse = await _client.PostAsJsonAsync("/api/products", new
@@ -137,11 +137,11 @@ public class CatalogCacheTests(CustomWebApplicationFactory factory)
             name = "Category cache product", price = 1, categoryId = category.Id, stockQuantity = 1,
         });
         productResponse.EnsureSuccessStatusCode();
-        var product = (await productResponse.Content.ReadFromJsonAsync<ProductDto>())!;
+        var product = (await productResponse.Content.ReadJsonAsync<ProductDto>())!;
         await WarmCatalogAsync();
         (await _client.PutAsJsonAsync($"/api/categories/{category.Id}", new { name = name + " renamed" })).EnsureSuccessStatusCode();
         await AssertFreshCatalogAsync();
-        var summary = await _client.GetFromJsonAsync<DashboardSummaryDto>("/api/dashboard/summary");
+        var summary = await _client.GetJsonAsync<DashboardSummaryDto>("/api/dashboard/summary");
         summary!.ProductsByCategory.Should().Contain(c => c.CategoryId == category.Id && c.CategoryName == name + " renamed");
         summary.LowStockProducts.Should().Contain(p => p.Id == product.Id && p.CategoryName == name + " renamed");
 
@@ -152,7 +152,7 @@ public class CatalogCacheTests(CustomWebApplicationFactory factory)
         await WarmCatalogAsync();
         (await _client.DeleteAsync($"/api/categories/{category.Id}")).StatusCode.Should().Be(HttpStatusCode.NoContent);
         await AssertFreshCatalogAsync();
-        categories = await _client.GetFromJsonAsync<List<CategoryDto>>("/api/categories");
+        categories = await _client.GetJsonAsync<List<CategoryDto>>("/api/categories");
         categories.Should().NotContain(c => c.Id == category.Id);
     }
 

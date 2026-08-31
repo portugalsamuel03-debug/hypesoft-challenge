@@ -6,7 +6,7 @@ import { ProductForm } from "./product-form";
 import { Category } from "@/types/category";
 
 const categories: Category[] = [
-  { id: "cat-1", name: "Eletrônicos", description: null, createdAt: "", updatedAt: "" },
+  { id: "cat-1", name: "Eletrônicos", description: null, color: "Blue", createdAt: "", updatedAt: "" },
 ];
 
 describe("ProductForm", () => {

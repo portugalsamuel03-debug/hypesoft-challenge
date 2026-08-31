@@ -542,6 +542,25 @@ atualizado junto. Commits locais, ainda sem push/integração à `main` nesta se
       não removido, e continua conferindo que o dashboard reflete a mudança.
       **40/40 Vitest + 8/8 E2E**, TypeScript e lint aprovados.
 
+- [x] **Cores nas categorias (31/08):** categorias ganharam cor, refletida nas
+      etiquetas de Produtos e Estoque e no ícone da própria tela de Categorias.
+      **Paleta fechada de 8 cores, não hex livre:** com cor arbitrária não há como
+      garantir o contraste do texto sobre a etiqueta — o mesmo tipo de defeito
+      corrigido hoje no Keycloak. Cada cor tem par fundo/texto acima de 4,5:1.
+      Cadeia completa: enum `CategoryColor` no Domain, mapeamento manual no
+      `BsonConfiguration` (que não é automático, por causa do `SetCreator`),
+      commands/DTOs, controller e seed. `ProductDto` carrega `categoryColor`
+      resolvido junto com o nome, sem consulta extra. Seletor de cor no formulário
+      como radiogroup navegável por teclado. **82/82 backend + 42/42 Vitest +
+      8/8 E2E.**
+
+- [x] **Enums como string no JSON (31/08):** o `System.Text.Json` serializa enum
+      como número por padrão, então `CategoryColor.Blue` chegava como `0` e o
+      front caía sempre na cor default, sem erro nenhum. `JsonStringEnumConverter`
+      registrado na API; o cliente dos testes de integração recebeu as mesmas
+      opções, centralizadas em `HttpClientExtensions.Json` — sem isso, 15 testes
+      falhavam ao desserializar.
+
 ### Pendente
 
 | # | Bloco | Status |
@@ -592,6 +611,7 @@ atualizado junto. Commits locais, ainda sem push/integração à `main` nesta se
 | 43 | Atalhos dos cards do dashboard para produtos/estoque | ✅ Feito |
 | 44 | Ordenação de produtos (Domain → API → UI) | ✅ Feito — no banco, não na página; 81/81 backend |
 | 45 | Reposição de estoque exclusiva da página de Estoque | ✅ Feito — Produtos vira leitura; E2E movido |
+| 46 | Cores nas categorias, refletidas nas etiquetas | ✅ Feito — paleta fechada; 82/82 backend, 42/42 Vitest |
 
 **Próximo passo imediato:** integrar/publicar os commits de `codex/completion` no
 GitHub e gravar o **vídeo de 5–10 minutos** (gravação humana, nenhuma
@@ -1133,4 +1153,5 @@ Preencher ao fim de cada bloco. Ajuda a próxima ferramenta a saber onde parou e
 | 31/08 ~22h30 | Pagina de Estoque e atalhos | Rota /stock com busca, filtro por categoria, alternancia "so estoque baixo", coluna de situacao e menor estoque primeiro; edicao restrita a Manager/Admin espelhando o PATCH. Cards do dashboard viraram atalhos para produtos/estoque. Severidade centralizada em `lib/stock.ts` (estava duplicada). Zero mudanca no backend: os endpoints ja existiam, e o hook `useLowStockProducts` estava escrito e nunca consumido. 40/40 Vitest (7 novos), 7/7 E2E em 3 execucoes seguidas, 74/74 backend. | Dois erros meus no caminho, ambos corrigidos: (1) a primeira versao do E2E fazia PATCH com `quantity: 999` e alterava dado semeado, quebrando cenarios seguintes — passou a reenviar a quantidade ATUAL, provando a autorizacao sem mutar; o dado poluido (Cadeira com 999 un.) foi restaurado para 15 e o dashboard voltou a R.321,30. (2) usei `count()` logo apos navegar, que nao re-tenta: media a tabela ainda vazia e o ramo do User passaria a toa. Passou a esperar a primeira linha antes de contar. |
 | 31/08 ~23h50 | Ordenacao de produtos no servidor | Nome, Preco e Estoque ordenaveis, com a ordenacao indo ate o banco: enum `ProductSortField` no Domain, parametro em `GetPagedAsync`, `Sort` na mesma consulta que pagina (desempate por nome para paginacao estavel), query CQRS e enum no controller (400 automatico para campo invalido). Categoria ficou de fora porque o nome e resolvido em memoria apos a consulta. 81/81 backend, 40/40 Vitest, 8/8 E2E em 3 execucoes seguidas. | O E2E novo nasceu instavel duas vezes, pelo mesmo motivo de fundo — ler a tela antes dos dados: (1) o `placeholderData` do TanStack mantem as linhas antigas durante o refetch, entao a leitura pegava a ordem anterior; (2) entre ordenacoes a tabela mostra uma linha unica com `colSpan` de "Carregando...", sem coluna de preco, quebrando o `children[2]`. Resolvido com `expect.poll` sobre a ordem real e filtro por numero de celulas. Validado com 8 repeticoes isoladas + 3 suites completas. |
 | 01/09 ~00h20 | Reposicao so em Estoque | Edicao de estoque removida de Produtos: badge virou leitura, dialogo e estado saíram, e o texto de ajuda passou a linkar para Estoque em vez de instruir um clique inexistente. Produtos fica com cadastro (com estoque inicial), edicao de nome/preco/categoria e leitura da quantidade. Cenario E2E de atualizacao de estoque movido para a pagina de Estoque, mantendo a verificacao de que o dashboard reflete a mudanca. 40/40 Vitest, 8/8 E2E. | Separacao de responsabilidade que fecha o raciocinio da tarefa 42: com os dois caminhos, a afordancia escondida continuava existindo e a pagina nova virava opcional. |
+| 01/09 ~01h40 | Cores nas categorias | Enum `CategoryColor` (paleta fechada de 8 cores) do Domain ate a UI: mapeamento Bson manual, DTOs, commands, controller, seed e `categoryColor` no ProductDto resolvido junto com o nome. Etiquetas coloridas em Produtos e Estoque, icone colorido em Categorias e seletor em radiogroup no formulario. `JsonStringEnumConverter` na API. 82/82 backend, 42/42 Vitest, 8/8 E2E. | Tres armadilhas encontradas: (1) enum serializava como numero, entao o front recebia `0` e caia na cor default sem erro; corrigido na API e nas opcoes do cliente de teste (15 testes quebraram ate centralizar em `HttpClientExtensions.Json`). (2) O `content` do tailwind.config listava pages/components/app e nao src/lib, onde a paleta ficou — as classes nunca eram geradas e as etiquetas saiam sem fundo, sem erro de build; glob trocado por `./src/**`. (3) Categorias ja gravadas nao tem o campo e caem no default do enum (Violet), por isso ele e o primeiro valor; as quatro do banco receberam cores distintas via API. Nenhum teste automatizado pegaria (1) ou (2): cor nao e verificada por eles. |
 | | | | |

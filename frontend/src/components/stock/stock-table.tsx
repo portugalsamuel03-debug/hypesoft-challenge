@@ -9,6 +9,7 @@ import { DataState } from "@/components/ui/data-state";
 import { Input } from "@/components/ui/input";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { categoryColorClasses } from "@/lib/category-colors";
 import { LOW_STOCK_THRESHOLD, stockLabel, stockSeverity } from "@/lib/stock";
 import { cn } from "@/lib/utils";
 import type { Product } from "@/types/product";
@@ -113,7 +114,12 @@ export function StockTable({ products, canManage, onUpdateStock }: StockTablePro
                       </span>
                     </span>
                   </TableCell>
-                  <TableCell className="hidden text-muted-foreground sm:table-cell">{product.categoryName ?? "—"}</TableCell>
+                  <TableCell className="hidden sm:table-cell">
+                    <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-0.5 text-xs font-medium", categoryColorClasses(product.categoryColor).badge)}>
+                      <span aria-hidden="true" className={cn("h-1.5 w-1.5 rounded-full", categoryColorClasses(product.categoryColor).dot)} />
+                      {product.categoryName ?? "—"}
+                    </span>
+                  </TableCell>
                   <TableCell className={cn("text-right tabular-nums", severity === "critical" && "font-semibold")}>{product.stockQuantity}</TableCell>
                   <TableCell>
                     <Badge variant={severity} className="whitespace-nowrap font-medium">{stockLabel(product.stockQuantity, product.isLowStock)}</Badge>

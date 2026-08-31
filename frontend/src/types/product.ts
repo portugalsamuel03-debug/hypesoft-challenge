@@ -1,3 +1,5 @@
+import type { CategoryColor } from "@/lib/category-colors";
+
 // Espelha Hypesoft.Application/DTOs/ProductDto.cs — o backend serializa em
 // camelCase (System.Text.Json default), então os nomes batem 1:1.
 export interface Product {
@@ -7,6 +9,7 @@ export interface Product {
   price: number;
   categoryId: string;
   categoryName: string | null;
+  categoryColor: CategoryColor | null;
   stockQuantity: number;
   isLowStock: boolean;
   createdAt: string;

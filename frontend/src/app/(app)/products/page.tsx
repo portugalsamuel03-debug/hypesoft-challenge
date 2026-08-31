@@ -19,6 +19,7 @@ import type { ProductSortField } from "@/services/products";
 import { useCreateProduct, useDeleteProduct, useProducts, useUpdateProduct } from "@/hooks/useProducts";
 import { useRoles } from "@/hooks/useRoles";
 import { ApiError } from "@/lib/api-client";
+import { categoryColorClasses } from "@/lib/category-colors";
 import { stockSeverity } from "@/lib/stock";
 import { cn, formatCurrency } from "@/lib/utils";
 import { Product } from "@/types/product";
@@ -234,7 +235,12 @@ export default function ProductsPage() {
                 data?.items.map((product) => (
                   <TableRow key={product.id}>
                     <TableCell className="font-medium"><span className="flex items-center gap-3"><span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-accent text-primary"><Package className="h-[18px] w-[18px]" /></span><span className="min-w-[120px] max-w-sm break-words">{product.name}</span></span></TableCell>
-                    <TableCell><Badge variant="secondary" className="whitespace-nowrap rounded-md font-normal">{product.categoryName ?? "—"}</Badge></TableCell>
+                    <TableCell>
+                      <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-0.5 text-xs font-medium", categoryColorClasses(product.categoryColor).badge)}>
+                        <span aria-hidden="true" className={cn("h-1.5 w-1.5 rounded-full", categoryColorClasses(product.categoryColor).dot)} />
+                        {product.categoryName ?? "—"}
+                      </span>
+                    </TableCell>
                     <TableCell className="whitespace-nowrap text-right font-medium tabular-nums">{formatCurrency(product.price)}</TableCell>
                     {/* Só leitura: reposição é o trabalho da página de Estoque.
                         Manter a edição aqui também dividia a responsabilidade e

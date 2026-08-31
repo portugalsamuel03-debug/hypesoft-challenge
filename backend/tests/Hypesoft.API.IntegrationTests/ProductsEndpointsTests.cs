@@ -16,7 +16,7 @@ public class ProductsEndpointsTests(CustomWebApplicationFactory factory)
     private async Task<string> GetSeededCategoryIdAsync()
     {
         _client.AuthenticateAs("User");
-        var categories = await _client.GetFromJsonAsync<List<CategoryDto>>("/api/categories");
+        var categories = await _client.GetJsonAsync<List<CategoryDto>>("/api/categories");
         return categories!.First().Id;
     }
 
@@ -38,7 +38,7 @@ public class ProductsEndpointsTests(CustomWebApplicationFactory factory)
         var response = await _client.GetAsync("/api/products");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var body = await response.Content.ReadFromJsonAsync<PagedResultDto<ProductDto>>();
+        var body = await response.Content.ReadJsonAsync<PagedResultDto<ProductDto>>();
         body!.Items.Should().NotBeNull();
     }
 
@@ -74,7 +74,7 @@ public class ProductsEndpointsTests(CustomWebApplicationFactory factory)
         });
 
         response.StatusCode.Should().Be(HttpStatusCode.Created);
-        var product = await response.Content.ReadFromJsonAsync<ProductDto>();
+        var product = await response.Content.ReadJsonAsync<ProductDto>();
         product!.Name.Should().Be("Produto Criado No Teste");
         product.IsLowStock.Should().BeTrue();
     }
@@ -107,7 +107,7 @@ public class ProductsEndpointsTests(CustomWebApplicationFactory factory)
             categoryId,
             stockQuantity = 1,
         });
-        var product = await created.Content.ReadFromJsonAsync<ProductDto>();
+        var product = await created.Content.ReadJsonAsync<ProductDto>();
 
         _client.AuthenticateAs("Manager");
         var forbidden = await _client.DeleteAsync($"/api/products/{product!.Id}");
@@ -122,13 +122,13 @@ public class ProductsEndpointsTests(CustomWebApplicationFactory factory)
     public async Task GetProductById_ExistingProduct_ReturnsOkWithCategoryName()
     {
         _client.AuthenticateAs("User");
-        var page = await _client.GetFromJsonAsync<PagedResultDto<ProductDto>>("/api/products?page=1&pageSize=1");
+        var page = await _client.GetJsonAsync<PagedResultDto<ProductDto>>("/api/products?page=1&pageSize=1");
         var seeded = page!.Items.First();
 
         var response = await _client.GetAsync($"/api/products/{seeded.Id}");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var body = await response.Content.ReadFromJsonAsync<ProductDto>();
+        var body = await response.Content.ReadJsonAsync<ProductDto>();
         body!.Id.Should().Be(seeded.Id);
         body.Name.Should().Be(seeded.Name);
         body.CategoryName.Should().NotBeNullOrWhiteSpace();
@@ -169,8 +169,8 @@ public class ProductsEndpointsTests(CustomWebApplicationFactory factory)
     {
         _client.AuthenticateAs("User");
 
-        var all = await _client.GetFromJsonAsync<PagedResultDto<ProductDto>>($"/api/products?pageSize=100&sortBy={sortBy}&descending={descending}");
-        var firstPage = await _client.GetFromJsonAsync<PagedResultDto<ProductDto>>($"/api/products?page=1&pageSize=3&sortBy={sortBy}&descending={descending}");
+        var all = await _client.GetJsonAsync<PagedResultDto<ProductDto>>($"/api/products?pageSize=100&sortBy={sortBy}&descending={descending}");
+        var firstPage = await _client.GetJsonAsync<PagedResultDto<ProductDto>>($"/api/products?page=1&pageSize=3&sortBy={sortBy}&descending={descending}");
 
         decimal Key(ProductDto product) => sortBy == "Price" ? product.Price : product.StockQuantity;
 

@@ -9,7 +9,7 @@ const products: Product[] = [
   { id: "1", name: "Áudio 10", categoryId: "electronics", categoryName: "Eletrônicos", stockQuantity: 8 },
   { id: "2", name: "Áudio 2", categoryId: "furniture", categoryName: "Móveis", stockQuantity: 0 },
   { id: "3", name: "Cabo USB", categoryId: "electronics", categoryName: "Eletrônicos", stockQuantity: 4 },
-].map(product => ({ ...product, description: null, price: 10, isLowStock: true, createdAt: "", updatedAt: "" }));
+].map(product => ({ ...product, description: null, price: 10, isLowStock: true, categoryColor: "Violet" as const, createdAt: "", updatedAt: "" }));
 
 beforeAll(() => {
   // Radix usa scrollIntoView para a opção focada; jsdom não implementa layout/scroll.
@@ -98,7 +98,7 @@ describe("LowStockTable", () => {
       { id: "b", name: "Critico limite", stockQuantity: 3 },
       { id: "c", name: "Baixo limite", stockQuantity: 4 },
       { id: "d", name: "Baixo alto", stockQuantity: 9 },
-    ].map(p => ({ ...p, categoryId: "c", categoryName: "Cat", description: null, price: 10, isLowStock: true, createdAt: "", updatedAt: "" }));
+    ].map(p => ({ ...p, categoryId: "c", categoryName: "Cat", description: null, price: 10, isLowStock: true, categoryColor: "Violet" as const, createdAt: "", updatedAt: "" }));
     render(<LowStockTable products={items} />);
 
     const badgeOf = (name: string) => {

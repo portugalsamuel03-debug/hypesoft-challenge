@@ -14,6 +14,8 @@ import { CategoryForm } from "@/components/forms/category-form";
 import { useCategories, useCreateCategory, useDeleteCategory, useUpdateCategory } from "@/hooks/useCategories";
 import { useRoles } from "@/hooks/useRoles";
 import { ApiError } from "@/lib/api-client";
+import { categoryColorClasses } from "@/lib/category-colors";
+import { cn } from "@/lib/utils";
 import { formatDate } from "@/lib/utils";
 import { Category, CategoryInput } from "@/types/category";
 
@@ -112,7 +114,15 @@ export default function CategoriesPage() {
               ) : (
                 categories?.map((category) => (
                   <TableRow key={category.id}>
-                    <TableCell className="font-medium"><span className="flex items-center gap-3"><span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-accent text-primary"><Tags className="h-[18px] w-[18px]" /></span><span className="min-w-[100px] max-w-xs break-words">{category.name}</span></span></TableCell>
+                    {/* O ícone assume a cor da categoria e o nome vem com a
+                        etiqueta ao lado: é aqui que a cor é escolhida, então é
+                        aqui que ela precisa ficar mais evidente. */}
+                    <TableCell className="font-medium">
+                      <span className="flex items-center gap-3">
+                        <span aria-hidden="true" className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-lg", categoryColorClasses(category.color).badge)}><Tags className="h-[18px] w-[18px]" /></span>
+                        <span className="min-w-[100px] max-w-xs break-words">{category.name}</span>
+                      </span>
+                    </TableCell>
                     <TableCell className="max-w-sm break-words text-muted-foreground">{category.description || "Sem descrição"}</TableCell>
                     <TableCell className="whitespace-nowrap text-muted-foreground tabular-nums">{formatDate(category.createdAt)}</TableCell>
                     {canManage && (
@@ -144,7 +154,7 @@ export default function CategoriesPage() {
             <DialogDescription>{editing ? "Atualize o nome e a descrição desta categoria." : "Crie uma categoria para organizar seus produtos."}</DialogDescription>
           </DialogHeader>
           <CategoryForm
-            defaultValues={editing ? { name: editing.name, description: editing.description ?? "" } : undefined}
+            defaultValues={editing ? { name: editing.name, description: editing.description ?? "", color: editing.color } : undefined}
             onSubmit={onSubmit}
             isSubmitting={activeMutation.isPending}
             submitError={formError}

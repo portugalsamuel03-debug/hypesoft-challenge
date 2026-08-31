@@ -36,7 +36,7 @@ public class CategoriesEndpointsTests(CustomWebApplicationFactory factory)
     {
         _client.AuthenticateAs("Admin");
         var category = await (await _client.PostAsJsonAsync("/api/categories", new { name = "Categoria Em Uso" }))
-            .Content.ReadFromJsonAsync<CategoryDto>();
+            .Content.ReadJsonAsync<CategoryDto>();
         await _client.PostAsJsonAsync("/api/products", new
         {
             name = "Produto Vinculado",
@@ -55,7 +55,7 @@ public class CategoriesEndpointsTests(CustomWebApplicationFactory factory)
     {
         _client.AuthenticateAs("Admin");
         var category = await (await _client.PostAsJsonAsync("/api/categories", new { name = "Categoria Vazia Para Excluir" }))
-            .Content.ReadFromJsonAsync<CategoryDto>();
+            .Content.ReadJsonAsync<CategoryDto>();
 
         var response = await _client.DeleteAsync($"/api/categories/{category!.Id}");
 
@@ -66,13 +66,13 @@ public class CategoriesEndpointsTests(CustomWebApplicationFactory factory)
     public async Task GetCategoryById_ExistingCategory_ReturnsOk()
     {
         _client.AuthenticateAs("User");
-        var categories = await _client.GetFromJsonAsync<List<CategoryDto>>("/api/categories");
+        var categories = await _client.GetJsonAsync<List<CategoryDto>>("/api/categories");
         var seeded = categories!.First();
 
         var response = await _client.GetAsync($"/api/categories/{seeded.Id}");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var body = await response.Content.ReadFromJsonAsync<CategoryDto>();
+        var body = await response.Content.ReadJsonAsync<CategoryDto>();
         body!.Id.Should().Be(seeded.Id);
         body.Name.Should().Be(seeded.Name);
     }

@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using FluentValidation;
 using Hypesoft.API.Caching;
@@ -39,7 +40,13 @@ try
 
     builder.Services.AddInfrastructure(builder.Configuration);
 
-    builder.Services.AddControllers();
+    // Enums como STRING no JSON. O System.Text.Json serializa como número por
+    // padrão, então CategoryColor.Violet virava 0 na resposta — o frontend
+    // recebe o nome ("Violet") e um número não casaria com nenhuma cor,
+    // silenciosamente caindo sempre no default. Também deixa o payload legível
+    // para quem lê a API pelo Swagger.
+    builder.Services.AddControllers().AddJsonOptions(options =>
+        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
     builder.Services.AddSwaggerDocumentation();
     builder.Services.AddCorsPolicy(builder.Configuration);
     builder.Services.AddApiRateLimiting();

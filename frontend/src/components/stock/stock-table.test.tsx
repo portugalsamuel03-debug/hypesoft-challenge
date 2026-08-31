@@ -10,7 +10,7 @@ const products: Product[] = [
   { id: "2", name: "Fone Bluetooth", categoryId: "electronics", categoryName: "Eletrônicos", stockQuantity: 8, isLowStock: true },
   { id: "3", name: "Caderno universitário", categoryId: "paper", categoryName: "Papelaria", stockQuantity: 120, isLowStock: false },
   { id: "4", name: "Kit esgotado", categoryId: "paper", categoryName: "Papelaria", stockQuantity: 0, isLowStock: true },
-].map(product => ({ ...product, description: null, price: 10, createdAt: "", updatedAt: "" }));
+].map(product => ({ ...product, description: null, price: 10, categoryColor: "Violet" as const, createdAt: "", updatedAt: "" }));
 
 beforeAll(() => {
   Element.prototype.scrollIntoView = vi.fn();

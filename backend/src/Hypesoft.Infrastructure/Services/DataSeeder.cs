@@ -15,10 +15,10 @@ public class DataSeeder(MongoDbContext context)
             return;
         }
 
-        var eletronicos = new Category("Eletrônicos", "Dispositivos e acessórios eletrônicos");
-        var informatica = new Category("Informática", "Computadores, periféricos e componentes");
-        var moveis = new Category("Móveis", "Mobiliário para casa e escritório");
-        var papelaria = new Category("Papelaria", "Material de escritório e escolar");
+        var eletronicos = new Category("Eletrônicos", "Dispositivos e acessórios eletrônicos", CategoryColor.Blue);
+        var informatica = new Category("Informática", "Computadores, periféricos e componentes", CategoryColor.Violet);
+        var moveis = new Category("Móveis", "Mobiliário para casa e escritório", CategoryColor.Amber);
+        var papelaria = new Category("Papelaria", "Material de escritório e escolar", CategoryColor.Teal);
 
         await context.Categories.InsertManyAsync(
             [eletronicos, informatica, moveis, papelaria],

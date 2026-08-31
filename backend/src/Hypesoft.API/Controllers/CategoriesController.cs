@@ -2,6 +2,7 @@ using Hypesoft.API.Caching;
 using Hypesoft.Application.Commands;
 using Hypesoft.Application.DTOs;
 using Hypesoft.Application.Queries;
+using Hypesoft.Domain.Entities;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -39,7 +40,7 @@ public class CategoriesController(IMediator mediator) : ControllerBase
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<CategoryDto>> Create(CreateCategoryRequest request, CancellationToken cancellationToken)
     {
-        var result = await mediator.Send(new CreateCategoryCommand(request.Name, request.Description), cancellationToken);
+        var result = await mediator.Send(new CreateCategoryCommand(request.Name, request.Description, request.Color), cancellationToken);
         return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
     }
 
@@ -50,7 +51,7 @@ public class CategoriesController(IMediator mediator) : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<CategoryDto>> Update(string id, UpdateCategoryRequest request, CancellationToken cancellationToken)
     {
-        var result = await mediator.Send(new UpdateCategoryCommand(id, request.Name, request.Description), cancellationToken);
+        var result = await mediator.Send(new UpdateCategoryCommand(id, request.Name, request.Description, request.Color), cancellationToken);
         return Ok(result);
     }
 
@@ -66,5 +67,5 @@ public class CategoriesController(IMediator mediator) : ControllerBase
     }
 }
 
-public record CreateCategoryRequest(string Name, string? Description);
-public record UpdateCategoryRequest(string Name, string? Description);
+public record CreateCategoryRequest(string Name, string? Description, CategoryColor Color = CategoryColor.Violet);
+public record UpdateCategoryRequest(string Name, string? Description, CategoryColor Color = CategoryColor.Violet);

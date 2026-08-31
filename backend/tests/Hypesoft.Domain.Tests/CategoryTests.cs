@@ -34,13 +34,22 @@ public class CategoryTests
     }
 
     [Fact]
-    public void Update_ChangesNameAndDescription()
+    public void Update_ChangesNameDescriptionAndColor()
     {
-        var category = new Category("Antiga", "Velha");
+        var category = new Category("Antiga", "Velha", CategoryColor.Blue);
 
-        category.Update("Nova", "Atual");
+        category.Update("Nova", "Atual", CategoryColor.Green);
 
         category.Name.Should().Be("Nova");
         category.Description.Should().Be("Atual");
+        category.Color.Should().Be(CategoryColor.Green);
+    }
+
+    // Violet e o primeiro valor do enum: categorias gravadas antes do campo
+    // existir sao lidas como a cor da marca, nao como um valor invalido.
+    [Fact]
+    public void Color_DefaultsToBrandViolet()
+    {
+        new Category("Sem cor", null).Color.Should().Be(CategoryColor.Violet);
     }
 }

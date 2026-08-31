@@ -13,7 +13,7 @@ public class CreateCategoryCommandHandler(ICategoryRepository categories, IMappe
 {
     public async Task<CategoryDto> Handle(CreateCategoryCommand request, CancellationToken cancellationToken)
     {
-        var category = new Category(request.Name, request.Description);
+        var category = new Category(request.Name, request.Description, request.Color);
         await categories.AddAsync(category, cancellationToken);
         return mapper.Map<CategoryDto>(category);
     }
@@ -27,7 +27,7 @@ public class UpdateCategoryCommandHandler(ICategoryRepository categories, IMappe
         var category = await categories.GetByIdAsync(request.Id, cancellationToken)
             ?? throw new KeyNotFoundException($"Categoria '{request.Id}' não encontrada.");
 
-        category.Update(request.Name, request.Description);
+        category.Update(request.Name, request.Description, request.Color);
         await categories.UpdateAsync(category, cancellationToken);
         return mapper.Map<CategoryDto>(category);
     }
