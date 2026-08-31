@@ -39,6 +39,13 @@ test("sair remove a sessão e volta a proteger as rotas", async ({ page }) => {
   expect((await session.json()) === null).toBe(true);
   await page.goto("/categories");
   await expect(page).toHaveURL(/\/login(?:\?|$)/);
+
+  // A sessão SSO do Keycloak também precisa ter acabado. Antes do logout
+  // integrado, o "Sair" limpava só a sessão do app: clicar em Entrar de novo
+  // recebia um código na hora e voltava ao dashboard sem pedir credenciais.
+  // Agora o Keycloak precisa apresentar o formulário de login.
+  await page.getByRole("button", { name: "Entrar" }).click();
+  await expect(page.getByRole("textbox", { name: "Username or email" })).toBeVisible();
 });
 
 test("dashboard: filtros combinados e ordenação no desktop e mobile", async ({ page }) => {

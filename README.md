@@ -165,8 +165,10 @@ ambiente local — ver `.env.example`.
   role — só de UX, quem garante é a API).
   Consultas não renovam o cookie, para impedir restauração da sessão por respostas
   atrasadas durante o logout ([ADR 0007](docs/adr/0007-read-only-session-queries.md)).
-  A validade fica fixa desde o login; logout SSO global e revogação de tokens
-  no Keycloak não estão implementados.
+  A saída é integrada com o Keycloak (RP-Initiated Logout): além de limpar a
+  sessão do app, encerra a sessão SSO, então o "Entrar" seguinte volta a pedir
+  credenciais. A validade do cookie fica fixa desde o login; não há refresh do
+  access token nem revogação de tokens já emitidos.
 - **Identidade visual** — tela de login do Keycloak com tema próprio
   (`infra/keycloak/themes/hypesoft`), herdando `keycloak.v2` e sobrescrevendo só as
   cores e a marca, para o login não quebrar a identidade entre o app e o Keycloak.
@@ -229,6 +231,7 @@ Decisões que fugiram do caminho óbvio, com o porquê, ficam registradas em
 - [0005 — Testes de integração com Testcontainers + auth fake](docs/adr/0005-integration-tests-testcontainers.md)
 - [0006 — Output Cache autenticado em memória](docs/adr/0006-authenticated-catalog-output-cache.md)
 - [0007 — Consultas de sessão sem renovação de cookies](docs/adr/0007-read-only-session-queries.md)
+- [0008 — Logout integrado com o Keycloak (RP-Initiated Logout)](docs/adr/0008-rp-initiated-logout.md)
 
 O [HANDOFF.md](HANDOFF.md) tem o histórico bloco a bloco do desenvolvimento,
 incluindo os problemas não-óbvios encontrados no caminho (e como foram

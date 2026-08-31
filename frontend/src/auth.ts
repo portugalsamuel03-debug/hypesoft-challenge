@@ -87,6 +87,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     async jwt({ token, account }) {
       if (account?.access_token) {
         token.accessToken = account.access_token;
+        // Guardado para o logout integrado: o Keycloak so encerra a sessao SSO
+        // sem pedir confirmacao ao usuario se receber o id_token_hint. Fica
+        // apenas no JWT do servidor — o callback `session` abaixo nao o expoe
+        // ao cliente, que nunca precisa dele.
+        token.idToken = account.id_token;
         // O Keycloak só inclui "realm_access.roles" no ACCESS token por
         // padrão (o mapper de roles não manda isso pro ID token/userinfo,
         // que é de onde vem o `profile`) — por isso decodificamos o próprio

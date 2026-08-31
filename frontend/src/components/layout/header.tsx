@@ -16,6 +16,28 @@ interface HeaderProps {
 
 export function Header({ userName, roles }: HeaderProps) {
   const pathname = usePathname();
+
+  // Sai em duas etapas, nesta ordem: primeiro o `signOut` padrão do Auth.js
+  // (CSRF e notificação entre abas preservados — ADR 0007), com `redirect:
+  // false` para que ele termine antes de sairmos da página; depois o
+  // /api/logout, que encerra a sessão SSO no Keycloak e devolve pro /login.
+  // Sem a segunda etapa, o "Entrar" seguinte volta direto ao dashboard, porque
+  // o Keycloak ainda considera o usuário logado.
+  const handleSignOut = async () => {
+    // Ordem importa: a URL de logout precisa ser montada enquanto a sessão ainda
+    // existe (é dela que sai o id_token). Só depois o signOut padrão do Auth.js
+    // limpa a sessão local, e por último saímos para o Keycloak encerrar o SSO.
+    let keycloakLogout = "/login";
+    try {
+      const response = await fetch("/api/logout");
+      if (response.ok) keycloakLogout = (await response.json()).url ?? "/login";
+    } catch {
+      // Keycloak fora do ar não pode impedir a saída do app: segue para o
+      // signOut local e volta pro /login.
+    }
+    await signOut({ redirect: false });
+    window.location.href = keycloakLogout;
+  };
   const currentPage = pathname === "/products" ? "Produtos" : pathname === "/categories" ? "Categorias" : "Visão geral";
   const initials = userName.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("");
 
@@ -29,7 +51,7 @@ export function Header({ userName, roles }: HeaderProps) {
         <MobileNavigation userName={userName} roles={roles} />
         <Brand className="min-w-0 gap-2.5 [&>img]:h-7 [&>img]:w-8 [&>span]:truncate [&>span]:text-xl" />
         <div aria-hidden="true" className="ml-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-semibold text-primary">{initials}</div>
-        <Button variant="ghost" size="icon" className="h-11 w-11 shrink-0 text-muted-foreground" onClick={() => signOut({ callbackUrl: "/login" })} title="Sair" aria-label="Sair">
+        <Button variant="ghost" size="icon" className="h-11 w-11 shrink-0 text-muted-foreground" onClick={handleSignOut} title="Sair" aria-label="Sair">
           <LogOut aria-hidden="true" className="h-[18px] w-[18px]" />
         </Button>
       </div>
@@ -49,7 +71,7 @@ export function Header({ userName, roles }: HeaderProps) {
             ))}
           </div>
         </div>
-        <Button variant="ghost" className="w-11 shrink-0 px-0 text-muted-foreground" onClick={() => signOut({ callbackUrl: "/login" })} title="Sair" aria-label="Sair">
+        <Button variant="ghost" className="w-11 shrink-0 px-0 text-muted-foreground" onClick={handleSignOut} title="Sair" aria-label="Sair">
           <LogOut aria-hidden="true" className="h-4 w-4" />
         </Button>
       </div>

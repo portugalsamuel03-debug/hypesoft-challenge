@@ -19,9 +19,14 @@ Provider OIDC, JWT, roles e validação da API não foram substituídos.
 
 **Consequências:** a validade do cookie/JWT fica fixa a partir da emissão no login;
 consultar a sessão ou navegar não prolonga sua duração. Não implementamos refresh
-do access token, revogação de JWTs já emitidos nem logout SSO global no Keycloak.
+do access token nem revogação de JWTs já emitidos.
 Uma futura estratégia de renovação deve tratar explicitamente a concorrência
 com logout, idealmente com estado de sessão/revogação no servidor.
+
+**Atualização (31/08):** o logout SSO global, listado aqui como não implementado,
+foi adicionado depois — ver [ADR 0008](0008-rp-initiated-logout.md). A decisão de
+leitura sem renovação de cookie permanece válida e é preservada: o `signOut` do
+Auth.js continua sendo o padrão, e a etapa do Keycloak acontece depois dele.
 
 **Verificação:** o E2E exige respostas de leitura sem `Set-Cookie`, sessão nula
 após sair e redirect ao tentar uma nova rota privada. As asserções usam booleanos
