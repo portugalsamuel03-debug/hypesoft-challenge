@@ -64,7 +64,7 @@ export default function CategoriesPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
         <div>
           <h1 className="text-2xl font-semibold">Categorias</h1>
           <p className="text-sm text-muted-foreground">Organize os produtos por categoria</p>
@@ -78,7 +78,7 @@ export default function CategoriesPage() {
 
       <Card>
         <CardContent className="p-0">
-          <Table>
+          <Table className="min-w-[600px]">
             <TableHeader>
               <TableRow>
                 <TableHead>Nome</TableHead>

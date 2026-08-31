@@ -32,7 +32,7 @@ O escopo foi desenhado para 1–2 semanas e está sendo executado em ~1 dia.
 
 ## 2. Estado atual
 
-**Última atualização:** 31/08/2026, ~07h05
+**Última atualização:** 31/08/2026, ~07h13
 
 ### Concluído
 
@@ -131,8 +131,6 @@ O escopo foi desenhado para 1–2 semanas e está sendo executado em ~1 dia.
       criado e com push feito**: https://github.com/portugalsamuel03-debug/hypesoft-challenge
       (branch `main`, renomeada de `master` pra bater com a convenção do CLAUDE.md §12).
 
-### Pendente
-
 - [x] **Complemento obrigatório — cache da API (31/08):** Output Cache nativo,
       autenticado, por 30s em produtos/lista/estoque baixo, categorias e dashboard.
       Chaves por URL/query/Origin e versão do catálogo; todos os comandos de escrita
@@ -140,6 +138,17 @@ O escopo foi desenhado para 1–2 semanas e está sendo executado em ~1 dia.
       limiting continuam antes do cache. Limite de 32 MiB, `private, no-store` no HTTP
       e correlationId renovado. ADR 0006. **59/59 testes backend passando**, incluindo
       oito novos cenários com Mongo real (hits, filtros, paginação, CORS, 401 e CRUD).
+
+- [x] **Complemento obrigatório — mobile (31/08):** menu lateral Radix acessível,
+      links compartilhados com desktop, indicação da rota ativa, Escape/retorno de
+      foco, fechamento ao navegar e ao ampliar para desktop. Layout com `min-w-0`,
+      tabelas com rolagem própria, cabeçalhos empilhados e dialogs limitados à viewport
+      com rolagem vertical. Cores da sidebar preservadas para Samuel. **20/20 testes
+      frontend**, TypeScript e build Docker passando; browser real com login Admin,
+      dashboard/produtos/categorias, 320px, paisagem e desktop 1280px, sem overflow
+      horizontal da página e sem erros no console. Stack **6/6 healthy**.
+
+### Pendente
 
 | # | Bloco | Status |
 |---|-------|--------|
@@ -152,7 +161,7 @@ O escopo foi desenhado para 1–2 semanas e está sendo executado em ~1 dia.
 | 6 | Testes (xUnit + Vitest) | ✅ Feito |
 | 7 | Entrega (README, ADRs, Postman, GitHub público, vídeo) | 🟡 Falta o vídeo |
 | 8 | Cache de consultas frequentes na API | ✅ Feito — ADR 0006, 59/59 testes |
-| 9 | Responsividade e navegação mobile | 🟡 Próxima tarefa |
+| 9 | Responsividade e navegação mobile | ✅ Feito — 20/20 testes + browser |
 
 **Próximo passo imediato:** falta o **vídeo de 5–10 minutos** (gravação humana, nenhuma
 IA grava por você) — roteiro sugerido: demo rápida do CRUD/dashboard logado como Admin,
@@ -173,17 +182,14 @@ README oficial, não "Pontos Extras"). Situação atualizada em 31/08:
    ser a MESMA instância singleton usada pelo behavior MediatR (registrada explicitamente
    no `Program.cs`). O cache é local ao processo; múltiplas réplicas exigiriam estratégia
    distribuída. O TanStack Query já existia no frontend; faltava o cache da API.
-2. **Responsividade mobile** — o README oficial pede "Interface responsiva (desktop e
-   mobile)" explicitamente. Hoje, `frontend/src/components/layout/sidebar.tsx` tem a
-   classe `hidden ... md:flex`, ou seja, **em telas pequenas a sidebar inteira desaparece
-   e não existe nenhuma navegação alternativa** (sem hamburger menu, sem bottom nav) — é
-   um bug funcional, não só falta de polimento visual. Fix mínimo: pelo menos garantir
-   que a navegação continue acessível em mobile (um Sheet/Drawer do Radix já usado em
-   `dialog.tsx` serviria de referência de padrão).
+2. **Responsividade mobile — CONCLUÍDA.** A sidebar continua no desktop; em telas
+   menores que 768px há botão "Abrir menu" no header e drawer acessível com os mesmos
+   links (`mobile-navigation.tsx` e `navigation-links.tsx`). Ao ampliar para desktop o
+   modal fecha de verdade, liberando foco e scroll. Tabelas e dialogs não alargam a página.
 
 Confirmado com o usuário (Samuel) em 31/08: ele vai ajustar o visual da sidebar (cores,
 pra ficar mais parecido com a referência real do Dribbble — ver nota abaixo) por conta
-própria depois; os itens 1 e 2 acima ficaram como pendência técnica em aberto.
+própria depois; os itens 1 e 2 acima foram resolvidos na retomada atual.
 
 **Nota sobre a referência visual**: a referência oficial
 (https://dribbble.com/shots/24351485-ShopSense-Sales-Dashboard — o outro link do README
@@ -653,4 +659,5 @@ Preencher ao fim de cada bloco. Ajuda a próxima ferramenta a saber onde parou e
 | 30/08 fim da noite | Bloco 6 | Backend: 3 projetos de teste (`Hypesoft.Domain.Tests`, `Hypesoft.Application.Tests`, `Hypesoft.API.IntegrationTests` com Testcontainers.MongoDb + TestAuthHandler fake — ver ADR 0005). 51/51 passando. Frontend: Vitest + Testing Library, 17 testes (utils, CategoryForm, ProductForm, useRoles). Os testes de ProductForm pegaram um bug de produção real: `<input type="number" min="0">` bloqueava o submit via validação nativa do HTML5 antes do Zod rodar, sem nenhum erro visível — corrigido com `noValidate`. Frontend rebuildado e redeployado no Docker com o fix. 17/17 passando. | Nenhuma pendência técnica conhecida nos 6 blocos obrigatórios. Próximo: Bloco 7 (Entrega — README, Postman, ADRs revisados, teste do zero, vídeo), aguardando aprovação. |
 | 30/08 madrugada de segunda | Bloco 7 | README.md completo (arquitetura, instalação, stack, testes, ADRs, o-que-ficou-de-fora). Collection + environment do Postman testados manualmente ponta a ponta. Teste do zero de verdade: clone numa pasta separada + `up -d --build`, 6/6 healthy, login e dashboard validados via browser sem nenhum ajuste manual. Repositório GitHub público criado (`gh repo create`) e push feito — branch renomeada `master`→`main` pra bater com o CLAUDE.md §12: https://github.com/portugalsamuel03-debug/hypesoft-challenge | Falta só o vídeo de 5–10 min (gravação humana). Depois disso o desafio está 100% entregue — nenhum bloco obrigatório pendente. |
 | 31/08 ~07h05 | Cache obrigatório | Output Cache autenticado em memória (30s, 32 MiB), variação por URL/query/Origin/versão, invalidação após todos os comandos de escrita, proteção contra repopulação concorrente e correlationId por request. ADR 0006 e README atualizados. 59/59 testes backend, incluindo oito novos cenários de cache. | Docker foi restabelecido após reinicialização do computador para ativar virtualização, sem apagar volumes. Próximo: mobile; depois selecionar extras. Vídeo pendente. |
+| 31/08 ~07h13 | Mobile obrigatório | Drawer Radix com navegação compartilhada, rota ativa, Escape/foco e fechamento por rota/breakpoint. Layout, header, tabelas e dialogs ajustados para mobile/paisagem. 20/20 Vitest, TypeScript e build Docker passando. Login Admin e navegação validados no browser real em 320px, paisagem e desktop 1280px, sem erros de console. | 6/6 containers healthy após rebuild de API/frontend. Obrigatórios de código concluídos. Cores preservadas. Próximo: extras C4/E2E conforme tempo; vídeo humano continua pendente. |
 | | | | |

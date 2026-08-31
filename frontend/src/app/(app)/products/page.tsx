@@ -122,7 +122,7 @@ export default function ProductsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
         <div>
           <h1 className="text-2xl font-semibold">Produtos</h1>
           <p className="text-sm text-muted-foreground">Gerencie o catálogo e o estoque</p>
@@ -136,6 +136,7 @@ export default function ProductsPage() {
 
       <div className="flex flex-col gap-3 sm:flex-row">
         <Input
+          aria-label="Buscar produtos por nome"
           placeholder="Buscar por nome..."
           value={searchInput}
           onChange={(e) => setSearchInput(e.target.value)}
@@ -148,7 +149,7 @@ export default function ProductsPage() {
             setPage(1);
           }}
         >
-          <SelectTrigger className="sm:max-w-xs">
+          <SelectTrigger aria-label="Filtrar por categoria" className="sm:max-w-xs">
             <SelectValue placeholder="Todas as categorias" />
           </SelectTrigger>
           <SelectContent>
@@ -164,7 +165,7 @@ export default function ProductsPage() {
 
       <Card>
         <CardContent className="p-0">
-          <Table>
+          <Table className="min-w-[600px]">
             <TableHeader>
               <TableRow>
                 <TableHead>Nome</TableHead>
@@ -226,15 +227,15 @@ export default function ProductsPage() {
       </Card>
 
       {data && data.totalCount > 0 && (
-        <div className="flex items-center justify-between text-sm text-muted-foreground">
+        <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground">
           <span>
             Página {data.page} de {totalPages} &middot; {data.totalCount} produto(s)
           </span>
           <div className="flex gap-2">
-            <Button variant="outline" size="icon" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
+            <Button variant="outline" size="icon" aria-label="Página anterior" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
               <ChevronLeft className="h-4 w-4" />
             </Button>
-            <Button variant="outline" size="icon" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>
+            <Button variant="outline" size="icon" aria-label="Próxima página" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>
               <ChevronRight className="h-4 w-4" />
             </Button>
           </div>
@@ -272,7 +273,8 @@ export default function ProductsPage() {
             <DialogTitle>Atualizar estoque — {stockDialogProduct?.name}</DialogTitle>
           </DialogHeader>
           <div className="flex flex-col gap-3">
-            <Input type="number" min="0" value={stockValue} onChange={(e) => setStockValue(e.target.value)} />
+            <label htmlFor="stock-quantity" className="text-sm font-medium">Quantidade em estoque</label>
+            <Input id="stock-quantity" type="number" min="0" value={stockValue} onChange={(e) => setStockValue(e.target.value)} />
             {stockError && <p className="text-sm text-destructive">{stockError}</p>}
             <Button onClick={submitStock} disabled={updateStock.isPending}>
               {updateStock.isPending ? "Salvando..." : "Salvar"}

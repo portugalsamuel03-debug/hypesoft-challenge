@@ -124,6 +124,8 @@ ambiente local — ver `.env.example`.
 
 ## Funcionalidades
 
+- **Mobile** — menu lateral acessível, navegação por teclado, tabelas com rolagem
+  horizontal própria e formulários adaptados a telas pequenas e modo paisagem.
 - **Produtos** — CRUD completo (nome, descrição, preço, categoria, estoque),
   busca por nome, filtro por categoria, paginação.
 - **Categorias** — CRUD simples; exclusão é bloqueada (409) se a categoria
@@ -163,7 +165,7 @@ npm run test
 ```
 
 59 testes no backend (Domain, Application/Handlers, integração dos
-endpoints, cache, invalidação e autorização) e 17 no frontend (utils, formulários, hooks) — todos
+endpoints, cache, invalidação e autorização) e 20 no frontend (utils, formulários, hooks e navegação mobile) — todos
 passando.
 
 ## Decisões técnicas (ADRs)
