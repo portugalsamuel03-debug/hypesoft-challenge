@@ -64,6 +64,47 @@ for (const role of ["Manager", "User"] as const) {
   });
 }
 
+test("produtos: ordenação acontece no servidor, não só na página exibida", async ({ page }) => {
+  await login(page, "User");
+  await navigate(page, "Produtos");
+  const rows = page.getByRole("table").locator("tbody tr");
+  await expect(rows.first()).toBeVisible();
+
+  // "R$ 4.599,00" -> 4599.00. O filtro por número de células é necessário: entre
+  // uma ordenação e outra a tabela mostra uma linha única de "Carregando..."
+  // com colSpan, que não tem coluna de preço.
+  const prices = () => rows.evaluateAll(items => items
+    .filter(row => row.children.length >= 4)
+    .map(row => Number(row.children[2].textContent!.replace(/[^\d,]/g, "").replace(",", "."))));
+
+  // O TanStack Query mantém as linhas anteriores na tela enquanto a nova página
+  // carrega (placeholderData), então o aria-sort muda antes dos dados. Ler os
+  // preços logo após o clique pegava a lista velha: por isso esperamos a ordem
+  // aparecer de fato, em vez de conferir uma única vez.
+  const isSorted = async (direction: "asc" | "desc") => {
+    const values = await prices();
+    // Lista vazia = ainda carregando; segue tentando em vez de aprovar à toa.
+    if (values.length < 2) return false;
+    const expected = [...values].sort((a, b) => (direction === "asc" ? a - b : b - a));
+    return JSON.stringify(values) === JSON.stringify(expected);
+  };
+
+  const priceHeader = page.getByRole("button", { name: "Ordenar por preço" });
+  await priceHeader.click();
+  await expect(page.getByRole("columnheader", { name: "Ordenar por preço" })).toHaveAttribute("aria-sort", "ascending");
+  await expect.poll(() => isSorted("asc")).toBe(true);
+  const ascending = await prices();
+
+  await priceHeader.click();
+  await expect(page.getByRole("columnheader", { name: "Ordenar por preço" })).toHaveAttribute("aria-sort", "descending");
+  await expect.poll(() => isSorted("desc")).toBe(true);
+  const descending = await prices();
+
+  // A prova de que a ordenação é do catálogo inteiro, e não das 10 linhas já
+  // recebidas: o mais caro de todos não aparece na primeira página crescente.
+  expect(descending[0]).toBeGreaterThan(ascending[ascending.length - 1]);
+});
+
 test("sair remove a sessão e volta a proteger as rotas", async ({ page }) => {
   await login(page, "User");
   // Leituras autenticadas não devem reemitir cookies: isso restaurava a sessão

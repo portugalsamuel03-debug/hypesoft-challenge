@@ -2,6 +2,7 @@ using Hypesoft.API.Caching;
 using Hypesoft.Application.Commands;
 using Hypesoft.Application.DTOs;
 using Hypesoft.Application.Queries;
+using Hypesoft.Domain.Repositories;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -22,18 +23,27 @@ namespace Hypesoft.API.Controllers;
 [Authorize]
 public class ProductsController(IMediator mediator) : ControllerBase
 {
-    /// <summary>Lista produtos paginados, com busca por nome e filtro por categoria.</summary>
+    /// <summary>Lista produtos paginados, com busca por nome, filtro por categoria e ordenação.</summary>
+    /// <param name="sortBy">Campo de ordenação: <c>Name</c>, <c>Price</c> ou <c>Stock</c>. Padrão: <c>Name</c>.</param>
+    /// <param name="descending">Inverte a ordem. Padrão: crescente.</param>
     [HttpGet]
     [OutputCache(PolicyName = CatalogCachePolicy.Name)]
     [ProducesResponseType(typeof(PagedResultDto<ProductDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<PagedResultDto<ProductDto>>> GetAll(
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 10,
         [FromQuery] string? search = null,
         [FromQuery] string? categoryId = null,
+        // Enum e não string: o ASP.NET recusa um valor fora do conjunto com 400
+        // automaticamente, então um campo inválido nunca chega à consulta.
+        [FromQuery] ProductSortField sortBy = ProductSortField.Name,
+        [FromQuery] bool descending = false,
         CancellationToken cancellationToken = default)
     {
-        var result = await mediator.Send(new GetProductsQuery(page, pageSize, search, categoryId), cancellationToken);
+        var result = await mediator.Send(
+            new GetProductsQuery(page, pageSize, search, categoryId, sortBy, descending),
+            cancellationToken);
         return Ok(result);
     }
 

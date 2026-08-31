@@ -2,11 +2,18 @@ import { apiClient } from "@/lib/api-client";
 import { PagedResult } from "@/types/paged-result";
 import { CreateProductInput, Product, UpdateProductInput, UpdateStockInput } from "@/types/product";
 
+// Espelha os parametros aceitos por GET /api/products. sortBy usa os mesmos
+// nomes do enum ProductSortField do backend: um valor fora do conjunto e
+// recusado com 400 la, entao o tipo aqui evita a viagem inutil.
+export type ProductSortField = "Name" | "Price" | "Stock";
+
 export interface ProductsQuery {
   page?: number;
   pageSize?: number;
   search?: string;
   categoryId?: string;
+  sortBy?: ProductSortField;
+  descending?: boolean;
 }
 
 function buildQueryString(query: ProductsQuery): string {
@@ -15,6 +22,8 @@ function buildQueryString(query: ProductsQuery): string {
   if (query.pageSize) params.set("pageSize", String(query.pageSize));
   if (query.search) params.set("search", query.search);
   if (query.categoryId) params.set("categoryId", query.categoryId);
+  if (query.sortBy) params.set("sortBy", query.sortBy);
+  if (query.descending) params.set("descending", "true");
   const qs = params.toString();
   return qs ? `?${qs}` : "";
 }

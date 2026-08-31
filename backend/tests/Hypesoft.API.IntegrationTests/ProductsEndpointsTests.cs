@@ -155,4 +155,41 @@ public class ProductsEndpointsTests(CustomWebApplicationFactory factory)
 
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
+
+    // Ordenacao acontece no banco, junto da paginacao. Este teste pede pageSize
+    // menor que o catalogo de proposito: se a ordenacao fosse aplicada apos
+    // paginar, a primeira pagina traria os N primeiros por NOME e so depois os
+    // ordenaria por preco — o teste passaria por acidente com pageSize grande.
+    [Theory]
+    [InlineData("Price", false)]
+    [InlineData("Price", true)]
+    [InlineData("Stock", false)]
+    [InlineData("Stock", true)]
+    public async Task GetProducts_SortsInTheDatabaseAcrossPages(string sortBy, bool descending)
+    {
+        _client.AuthenticateAs("User");
+
+        var all = await _client.GetFromJsonAsync<PagedResultDto<ProductDto>>($"/api/products?pageSize=100&sortBy={sortBy}&descending={descending}");
+        var firstPage = await _client.GetFromJsonAsync<PagedResultDto<ProductDto>>($"/api/products?page=1&pageSize=3&sortBy={sortBy}&descending={descending}");
+
+        decimal Key(ProductDto product) => sortBy == "Price" ? product.Price : product.StockQuantity;
+
+        var keys = all!.Items.Select(Key).ToList();
+        keys.Should().BeEquivalentTo(
+            descending ? keys.OrderByDescending(k => k) : keys.OrderBy(k => k),
+            options => options.WithStrictOrdering());
+
+        // A primeira pagina precisa ser o inicio da lista ordenada inteira.
+        firstPage!.Items.Select(p => p.Id).Should().Equal(all.Items.Take(3).Select(p => p.Id));
+    }
+
+    [Fact]
+    public async Task GetProducts_UnknownSortField_ReturnsBadRequest()
+    {
+        _client.AuthenticateAs("User");
+
+        var response = await _client.GetAsync("/api/products?sortBy=Categoria");
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
 }

@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Hypesoft.Domain.Entities;
 using Hypesoft.Domain.Repositories;
 using Hypesoft.Infrastructure.Data;
@@ -18,18 +19,39 @@ public class ProductRepository(MongoDbContext context) : IProductRepository
         int pageSize,
         string? searchTerm = null,
         string? categoryId = null,
+        ProductSortField sortBy = ProductSortField.Name,
+        bool descending = false,
         CancellationToken cancellationToken = default)
     {
         var filter = BuildFilter(searchTerm, categoryId);
 
         var totalCount = await _collection.CountDocumentsAsync(filter, cancellationToken: cancellationToken);
         var items = await _collection.Find(filter)
-            .SortBy(p => p.Name)
+            .Sort(BuildSort(sortBy, descending))
             .Skip((page - 1) * pageSize)
             .Limit(pageSize)
             .ToListAsync(cancellationToken);
 
         return (items, totalCount);
+    }
+
+    // Ordena no banco, dentro da mesma consulta que pagina. O desempate por Name
+    // existe porque preço e estoque repetem: sem um critério estável, dois
+    // produtos com o mesmo valor podem trocar de lugar entre páginas e sumir ou
+    // aparecer duas vezes na navegação.
+    private static SortDefinition<Product> BuildSort(ProductSortField sortBy, bool descending)
+    {
+        var builder = Builders<Product>.Sort;
+        var direction = descending
+            ? (Func<Expression<Func<Product, object?>>, SortDefinition<Product>>)(field => builder.Descending(field))
+            : field => builder.Ascending(field);
+
+        return sortBy switch
+        {
+            ProductSortField.Price => builder.Combine(direction(p => p.Price), builder.Ascending(p => p.Name)),
+            ProductSortField.Stock => builder.Combine(direction(p => p.StockQuantity), builder.Ascending(p => p.Name)),
+            _ => direction(p => p.Name),
+        };
     }
 
     public async Task<IReadOnlyList<Product>> GetAllAsync(CancellationToken cancellationToken = default) =>

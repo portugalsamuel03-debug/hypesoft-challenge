@@ -87,7 +87,7 @@ public class ProductHandlersTests
     public async Task GetProductsQueryHandler_ResolvesCategoryNameFromRepository()
     {
         var product = new Product("Produto", null, 10, _category.Id, 5);
-        _products.Setup(p => p.GetPagedAsync(1, 10, null, null, It.IsAny<CancellationToken>()))
+        _products.Setup(p => p.GetPagedAsync(1, 10, null, null, It.IsAny<ProductSortField>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((new List<Product> { product }, 1L));
         var handler = new GetProductsQueryHandler(_products.Object, _categories.Object, TestMapper.Create());
 
@@ -95,6 +95,38 @@ public class ProductHandlersTests
 
         result.TotalCount.Should().Be(1);
         result.Items.Single().CategoryName.Should().Be("Eletrônicos");
+    }
+
+    // A ordenação precisa chegar ao repositório: se o handler a engolisse, a
+    // lista voltaria sempre por nome e a coluna clicada não faria nada — sem
+    // erro nenhum, que é o tipo de falha silenciosa que só um teste pega.
+    [Fact]
+    public async Task GetProductsQueryHandler_ForwardsSortingToRepository()
+    {
+        _products.Setup(p => p.GetPagedAsync(1, 10, null, null, ProductSortField.Price, true, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((new List<Product>(), 0L));
+        var handler = new GetProductsQueryHandler(_products.Object, _categories.Object, TestMapper.Create());
+        var query = new Hypesoft.Application.Queries.GetProductsQuery(SortBy: ProductSortField.Price, Descending: true);
+
+        await handler.Handle(query, CancellationToken.None);
+
+        _products.Verify(
+            p => p.GetPagedAsync(1, 10, null, null, ProductSortField.Price, true, It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task GetProductsQueryHandler_DefaultsToNameAscending()
+    {
+        _products.Setup(p => p.GetPagedAsync(It.IsAny<int>(), It.IsAny<int>(), null, null, It.IsAny<ProductSortField>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((new List<Product>(), 0L));
+        var handler = new GetProductsQueryHandler(_products.Object, _categories.Object, TestMapper.Create());
+
+        await handler.Handle(new Hypesoft.Application.Queries.GetProductsQuery(), CancellationToken.None);
+
+        _products.Verify(
+            p => p.GetPagedAsync(1, 10, null, null, ProductSortField.Name, false, It.IsAny<CancellationToken>()),
+            Times.Once);
     }
 
     [Fact]

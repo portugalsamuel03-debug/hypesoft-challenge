@@ -74,6 +74,8 @@ public class GetProductsQueryHandler(IProductRepository products, ICategoryRepos
             request.PageSize,
             request.SearchTerm,
             request.CategoryId,
+            request.SortBy,
+            request.Descending,
             cancellationToken);
 
         var dtos = await MapWithCategoryNameAsync(items, categories, mapper, cancellationToken);
