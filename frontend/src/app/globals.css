@@ -57,4 +57,20 @@
   input[aria-invalid="true"], textarea[aria-invalid="true"], button[aria-invalid="true"] {
     @apply border-destructive;
   }
+  /* O Chrome pinta campos preenchidos automaticamente com um azul-acinzentado
+     próprio, aplicado por folha de estilo interna do agente de usuário —
+     `background-color` não sobrescreve. O caminho suportado é cobrir o fundo
+     com uma sombra interna sólida. A transição longa evita o "flash" azul que
+     o Chrome reaplica um instante depois. Mesma regra do tema do Keycloak
+     (infra/keycloak/themes/hypesoft), para os dois formulários combinarem. */
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus,
+  input:-webkit-autofill:active {
+    -webkit-box-shadow: 0 0 0 1000px hsl(var(--card)) inset;
+    box-shadow: 0 0 0 1000px hsl(var(--card)) inset;
+    -webkit-text-fill-color: hsl(var(--foreground));
+    caret-color: hsl(var(--foreground));
+    transition: background-color 9999s ease-in-out 0s;
+  }
 }

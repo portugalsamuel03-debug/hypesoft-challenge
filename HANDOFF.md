@@ -384,6 +384,17 @@ atualizado junto. Commits locais, ainda sem push/integração à `main` nesta se
       ancorada. Verificado em 320×568, 375×667, 400×900, 600×900 e desktop —
       vão constante, sem overflow, desktop inalterado. **7/7 E2E**.
 
+- [x] **Preenchimento automático do navegador (31/08):** os campos preenchidos
+      pelo Chrome ficavam com o azul-acinzentado padrão dele, destoando do tema.
+      Não é sobrescrevível por `background-color` — a cor vem de folha de estilo
+      interna do agente de usuário; o caminho suportado é cobrir o fundo com
+      `box-shadow` interno sólido, mais `-webkit-text-fill-color` para o texto e
+      uma transição longa que impede o "flash" azul reaplicado pelo Chrome.
+      Aplicado no tema do Keycloak **e** no `globals.css` do app: o app também não
+      tratava isso, e o campo "Nome" do formulário de produto é candidato a
+      preenchimento automático. Regra confirmada no CSSOM dos dois lados após o
+      build. **25/25 Vitest + 7/7 E2E**, TypeScript e lint aprovados.
+
 ### Pendente
 
 | # | Bloco | Status |
@@ -419,6 +430,7 @@ atualizado junto. Commits locais, ainda sem push/integração à `main` nesta se
 | 28 | Correção: login do Keycloak centralizado como bloco único | ✅ Feito — 87/87, 160/160 e 122/122; vão fixo de 24px |
 | 29 | Keycloak: marca no topo com rodapé ancorando a base | ✅ Feito — 24px nos dois; três âncoras como no app |
 | 30 | Correção: cartão do Keycloak flutuando em telas altas | ✅ Feito — grupo compacto; validado em 5 viewports |
+| 31 | Preenchimento automático do navegador nos dois formulários | ✅ Feito — Keycloak e app; regra confirmada no CSSOM |
 
 **Próximo passo imediato:** integrar/publicar os commits de `codex/completion` no
 GitHub e gravar o **vídeo de 5–10 minutos** (gravação humana, nenhuma
@@ -948,4 +960,5 @@ Preencher ao fim de cada bloco. Ajuda a próxima ferramenta a saber onde parou e
 | 31/08 ~13h50 | Login do Keycloak como bloco unico | Terceira e ultima composicao. Padrao do PatternFly encostava tudo no topo com um terco de tela vazio; fixar a marca no topo e centralizar so o cartao criava logo orfao, vazio e cartao pendurado. A causa do engano: o login do app tem o mesmo vao, mas com rodape ancorando a base — o Keycloak nao tem rodape. Marca e cartao centralizados juntos, vao de 24px entre eles, estavel em 667/812/desktop (87/87, 160/160, 122/122). 7/7 E2E. | Trade-off aceito e registrado no CSS: a marca fica mais baixa que no app. As tres tentativas estao comentadas no arquivo para nao serem refeitas. Duas regressoes visuais nesta sequencia passaram pelos E2E sem falhar — reforca que a conferencia visual manual antes do video e obrigatoria. |
 | 31/08 ~14h15 | Marca no topo com rodape | Quarta composicao e a que resolve as duas objecoes. O impedimento para manter a marca no topo era a falta de ancora inferior: o login do app tem rodape, o do Keycloak nao. Adicionado o mesmo texto por `::after` no container, cartao centralizado por margens automaticas entre marca e rodape. Marca a 24px nas duas telas; conteudo 263px (app) vs 242px (Keycloak). Rodape restrito a <=768px; desktop inalterado. 7/7 E2E. | O texto do rodape usa escapes CSS de 6 digitos porque o Keycloak serve o CSS sem declarar charset. Durante a edicao, um `perl -pi` interpretou ` 0` como byte nulo e corrompeu o arquivo (289 bytes nulos); recuperado com `git checkout --` e refeito por heredoc. As quatro tentativas de composicao estao comentadas no CSS. |
 | 31/08 ~14h45 | Cartao flutuando em telas altas | `margin: auto` no cartao distribuia todo o espaco livre: em 400x900 os vaos viravam 169px acima e 215px abaixo, desiguais por causa da altura do rodape, e o cartao parecia solto. Rodape movido para `position: absolute` na base, fora do fluxo; marca e cartao voltam a ser grupo compacto com vao fixo de 24px. Vao constante em 320x568, 375x667, 400x900, 600x900; desktop inalterado (122/122, sem rodape). 7/7 E2E. | Falha de metodo minha: validei a composicao anterior so em 375x667, onde o cartao preenche quase toda a tela e o defeito nao aparece. Telas altas e estreitas, e larguras entre 500 e 768px, precisam entrar na conferencia visual — a partir daqui a varredura usa cinco viewports. |
+| 31/08 ~15h10 | Autofill do navegador | Fundo azul-acinzentado do Chrome em campos autopreenchidos neutralizado com `box-shadow` interno solido, `-webkit-text-fill-color` e transicao longa (a cor vem do user-agent stylesheet e nao cede a `background-color`). Aplicado no tema do Keycloak e tambem no `globals.css` do app, que tinha a mesma lacuna. Regra verificada no CSSOM apos o build nos dois. 25/25 Vitest, 7/7 E2E, TypeScript e lint. | O estado `:-webkit-autofill` nao pode ser disparado por script, entao a verificacao foi da presenca e do valor da regra no CSSOM, nao do pixel renderizado — vale conferir no navegador com credenciais salvas. |
 | | | | |

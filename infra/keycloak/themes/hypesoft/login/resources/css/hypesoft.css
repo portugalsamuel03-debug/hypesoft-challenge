@@ -274,3 +274,23 @@ a.hs-brand:focus-visible {
   border-left: 0 !important;
   border-right: 0 !important;
 }
+
+/* ---------- Preenchimento automatico do navegador ---------- */
+
+/* O Chrome pinta campos preenchidos automaticamente com um azul-acinzentado
+   proprio (rgb(232,240,254)) aplicado por folha de estilo interna do agente de
+   usuario — `background-color` normal nao sobrescreve, por especificidade e por
+   ser aplicado fora da cascata do autor. O caminho suportado e cobrir o fundo
+   com uma sombra interna solida.
+   A transicao de 9999s existe pelo mesmo motivo: o Chrome reaplica a cor apos
+   um instante, e adiar a transicao indefinidamente impede o "flash" azul. */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 1000px var(--hs-surface) inset !important;
+  box-shadow: 0 0 0 1000px var(--hs-surface) inset !important;
+  -webkit-text-fill-color: var(--hs-ink) !important;
+  caret-color: var(--hs-ink);
+  transition: background-color 9999s ease-in-out 0s;
+}
