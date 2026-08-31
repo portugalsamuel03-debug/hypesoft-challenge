@@ -294,3 +294,27 @@ input:-webkit-autofill:active {
   caret-color: var(--hs-ink);
   transition: background-color 9999s ease-in-out 0s;
 }
+
+/* ---------- Cor do texto digitado ---------- */
+
+/* O `color` no wrapper .pf-v5-c-form-control NAO alcanca o <input>: o
+   PatternFly define a cor no proprio campo. Com o pf-v5-theme-dark ativo (o
+   keycloak.v2 liga isso pelo prefers-color-scheme do sistema), essa cor era
+   rgb(224,224,224) — quase branca sobre o cartao branco, identica a do
+   placeholder. Resultado: o que o usuario digitava ficava ilegivel.
+   Fixamos a cor no input e damos ao placeholder um tom distinto, para os dois
+   nao se confundirem. -webkit-text-fill-color acompanha porque, no WebKit, ele
+   prevalece sobre `color`. */
+.pf-v5-c-form-control input,
+.pf-v5-c-form-control textarea,
+.pf-v5-c-form-control select {
+  color: var(--hs-ink) !important;
+  -webkit-text-fill-color: var(--hs-ink) !important;
+}
+
+.pf-v5-c-form-control input::placeholder,
+.pf-v5-c-form-control textarea::placeholder {
+  color: var(--hs-muted) !important;
+  -webkit-text-fill-color: var(--hs-muted) !important;
+  opacity: 1;
+}
