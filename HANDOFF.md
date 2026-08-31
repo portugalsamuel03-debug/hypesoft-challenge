@@ -448,6 +448,17 @@ atualizado junto. Commits locais, ainda sem push/integração à `main` nesta se
       existia. **27/27 Vitest + 7/7 E2E**, com asserção nova exigindo que um novo
       "Entrar" apresente o formulário do Keycloak.
 
+- [x] **Auditoria completa e severidade consistente (31/08):** varredura dirigida
+      por Playwright (script descartável, removido depois) cobrindo login do app,
+      login do Keycloak, dashboard, produtos, categorias e modal em **320, 375,
+      768 e 1280px**, medindo overflow, alinhamento marca↔conteúdo, alvos de
+      toque, carregamento do tema e erros de console. **Zero problemas** na
+      execução final. Um achado veio da inspeção visual, não das métricas: a
+      lista de Produtos usava âmbar plano, então um produto com 2 unidades lia
+      como crítico no dashboard e como baixo em Produtos — mesma escala aplicada
+      nos dois. **74/74 backend + 27/27 Vitest + 7/7 E2E**, 6/6 containers
+      healthy, `/health/ready` com Mongo e Keycloak saudáveis.
+
 ### Pendente
 
 | # | Bloco | Status |
@@ -489,6 +500,7 @@ atualizado junto. Commits locais, ainda sem push/integração à `main` nesta se
 | 34 | Remoção do seletor de ordenação exclusivo do mobile | ✅ Feito — ordenação segue pelos cabeçalhos; 27/27 + 7/7 |
 | 35 | Alinhamento da marca com o conteúdo no login desktop | ✅ Feito — 80px → 0; mobile e rodapé preservados |
 | 36 | **Obrigatório**: logout integrado com o Keycloak (SSO) | ✅ Feito — ADR 0008; novo "Entrar" volta a pedir credenciais |
+| 37 | Auditoria visual/funcional completa em 4 viewports | ✅ Feito — zero achados; severidade unificada |
 
 **Próximo passo imediato:** integrar/publicar os commits de `codex/completion` no
 GitHub e gravar o **vídeo de 5–10 minutos** (gravação humana, nenhuma
@@ -1024,4 +1036,5 @@ Preencher ao fim de cada bloco. Ajuda a próxima ferramenta a saber onde parou e
 | 31/08 ~16h45 | Remocao do seletor de ordenacao mobile | Dropdown de seis opcoes retirado: duplicava a ordenacao ja oferecida pelos cabecalhos, numa tabela curta por natureza. Busca, filtro por categoria, contador e ordenacao por cabecalho preservados; em 320px a ordenacao continua acessivel. Mapa de rotulos orfao removido (apontado pelo lint). 27/27 Vitest, 7/7 E2E, TypeScript e lint. | Origem verificada a pedido de Samuel: busca/filtro/ordenacao nao constam do README oficial, que pede so "lista de produtos com estoque baixo" — vieram de solicitacao dele em sessao anterior (commit 5d7833f). Cenario E2E mobile reescrito para ordenar pelo cabecalho em vez do seletor, mantendo a assercao em vez de afrouxa-la. |
 | 31/08 ~17h10 | Alinhamento da marca no login | Marca, bloco de conteudo e rodape passaram a compartilhar a mesma coluna `max-w-sm`. Antes a marca seguia a borda do padding da secao e o bloco era centralizado pelo `mx-auto`, gerando 80px de desalinhamento com o botao "Entrar" em 1280px. Zerado em 1280 e 900px; rodape sem deslocamento (o centro ja coincidia) e mobile ainda centralizado. 27/27 Vitest, 7/7 E2E, TypeScript e lint. | Defeito presente desde o redesign visual e nao detectado antes porque a conferencia olhava overflow e presenca de elementos, nao alinhamento entre blocos irmaos. Medicao de bordas esquerdas entrou na varredura visual. |
 | 31/08 ~18h00 | Logout integrado com Keycloak | Lacuna contra requisito OBRIGATORIO encontrada por Samuel testando: apos sair, "Entrar" voltava ao dashboard sem credenciais, porque so a sessao do app era encerrada. RP-Initiated Logout em tres etapas (monta URL com sessao viva -> signOut padrao -> Keycloak encerra SSO -> /login), com `id_token_hint` para evitar a pagina de confirmacao do Keycloak. `id_token` guardado apenas no JWT do servidor, lido por `getToken`; `/api/logout` fora do matcher do middleware e `force-dynamic`. ADR 0008; ADR 0007 e README corrigidos. 27/27 Vitest, 7/7 E2E. | Duas armadilhas registradas no ADR: sem `force-dynamic` o Next congela a resposta no build (as variaveis do Keycloak sao de runtime) e a rota caia sempre no fallback; e so `client_id`, sem `id_token_hint`, faz o Keycloak parar numa pagina de confirmacao — o teste com curl nao revelou isso porque nao havia sessao para encerrar. |
+| 31/08 ~19h00 | Auditoria completa | Varredura dirigida por Playwright em 320/375/768/1280px sobre login do app, login do Keycloak, dashboard, produtos, categorias e modal: overflow, alinhamento, alvos de toque, carregamento do tema e console. Zero achados na execucao final. A inspecao das capturas revelou o que as metricas nao pegaram: a escala de severidade do estoque existia so no dashboard, entao 2 unidades apareciam vermelhas la e ambar em Produtos — unificado. 74/74 backend, 27/27 Vitest, 7/7 E2E, 6/6 healthy. | Duas licoes de metodo registradas: (1) medir logo apos o elemento aparecer no DOM da falso positivo — a primeira execucao acusou "rotulo colado" em todos os viewports porque o CSS do tema ainda estava em voo; passou a esperar as folhas carregarem; (2) o skip link tem 1px por design ate receber foco, e a verificacao correta e checar a altura COM foco, nao ignorar o elemento. Script de auditoria e config temporaria removidos apos o uso. |
 | | | | |
