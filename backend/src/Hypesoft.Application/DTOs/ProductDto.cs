@@ -1,3 +1,5 @@
+using Hypesoft.Domain.Entities;
+
 namespace Hypesoft.Application.DTOs;
 
 // DTO nunca é a Entity: o front não deveria depender do shape interno do
@@ -11,6 +13,9 @@ public class ProductDto
     public decimal Price { get; set; }
     public string CategoryId { get; set; } = string.Empty;
     public string? CategoryName { get; set; }
+    // Resolvida junto com o nome no handler: sem isso, a tabela de produtos
+    // precisaria de uma segunda consulta so para colorir a tag.
+    public CategoryColor? CategoryColor { get; set; }
     public int StockQuantity { get; set; }
     public bool IsLowStock { get; set; }
     public DateTime CreatedAt { get; set; }

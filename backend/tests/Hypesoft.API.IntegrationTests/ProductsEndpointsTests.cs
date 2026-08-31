@@ -16,7 +16,7 @@ public class ProductsEndpointsTests(CustomWebApplicationFactory factory)
     private async Task<string> GetSeededCategoryIdAsync()
     {
         _client.AuthenticateAs("User");
-        var categories = await _client.GetFromJsonAsync<List<CategoryDto>>("/api/categories");
+        var categories = await _client.GetJsonAsync<List<CategoryDto>>("/api/categories");
         return categories!.First().Id;
     }
 
@@ -38,7 +38,7 @@ public class ProductsEndpointsTests(CustomWebApplicationFactory factory)
         var response = await _client.GetAsync("/api/products");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var body = await response.Content.ReadFromJsonAsync<PagedResultDto<ProductDto>>();
+        var body = await response.Content.ReadJsonAsync<PagedResultDto<ProductDto>>();
         body!.Items.Should().NotBeNull();
     }
 
@@ -74,7 +74,7 @@ public class ProductsEndpointsTests(CustomWebApplicationFactory factory)
         });
 
         response.StatusCode.Should().Be(HttpStatusCode.Created);
-        var product = await response.Content.ReadFromJsonAsync<ProductDto>();
+        var product = await response.Content.ReadJsonAsync<ProductDto>();
         product!.Name.Should().Be("Produto Criado No Teste");
         product.IsLowStock.Should().BeTrue();
     }
@@ -107,7 +107,7 @@ public class ProductsEndpointsTests(CustomWebApplicationFactory factory)
             categoryId,
             stockQuantity = 1,
         });
-        var product = await created.Content.ReadFromJsonAsync<ProductDto>();
+        var product = await created.Content.ReadJsonAsync<ProductDto>();
 
         _client.AuthenticateAs("Manager");
         var forbidden = await _client.DeleteAsync($"/api/products/{product!.Id}");
@@ -116,5 +116,80 @@ public class ProductsEndpointsTests(CustomWebApplicationFactory factory)
         _client.AuthenticateAs("Admin");
         var noContent = await _client.DeleteAsync($"/api/products/{product.Id}");
         noContent.StatusCode.Should().Be(HttpStatusCode.NoContent);
+    }
+
+    [Fact]
+    public async Task GetProductById_ExistingProduct_ReturnsOkWithCategoryName()
+    {
+        _client.AuthenticateAs("User");
+        var page = await _client.GetJsonAsync<PagedResultDto<ProductDto>>("/api/products?page=1&pageSize=1");
+        var seeded = page!.Items.First();
+
+        var response = await _client.GetAsync($"/api/products/{seeded.Id}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var body = await response.Content.ReadJsonAsync<ProductDto>();
+        body!.Id.Should().Be(seeded.Id);
+        body.Name.Should().Be(seeded.Name);
+        body.CategoryName.Should().NotBeNullOrWhiteSpace();
+    }
+
+    // ObjectId sintaticamente valido mas inexistente: garante que a resposta e
+    // 404 e nao um 500 vindo do driver do Mongo ao desserializar nada.
+    [Fact]
+    public async Task GetProductById_UnknownId_ReturnsNotFound()
+    {
+        _client.AuthenticateAs("User");
+
+        var response = await _client.GetAsync("/api/products/000000000000000000000000");
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task GetProductById_WithoutToken_ReturnsUnauthorized()
+    {
+        _client.DefaultRequestHeaders.Authorization = null;
+
+        var response = await _client.GetAsync("/api/products/000000000000000000000000");
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    // Ordenacao acontece no banco, junto da paginacao. Este teste pede pageSize
+    // menor que o catalogo de proposito: se a ordenacao fosse aplicada apos
+    // paginar, a primeira pagina traria os N primeiros por NOME e so depois os
+    // ordenaria por preco — o teste passaria por acidente com pageSize grande.
+    [Theory]
+    [InlineData("Price", false)]
+    [InlineData("Price", true)]
+    [InlineData("Stock", false)]
+    [InlineData("Stock", true)]
+    public async Task GetProducts_SortsInTheDatabaseAcrossPages(string sortBy, bool descending)
+    {
+        _client.AuthenticateAs("User");
+
+        var all = await _client.GetJsonAsync<PagedResultDto<ProductDto>>($"/api/products?pageSize=100&sortBy={sortBy}&descending={descending}");
+        var firstPage = await _client.GetJsonAsync<PagedResultDto<ProductDto>>($"/api/products?page=1&pageSize=3&sortBy={sortBy}&descending={descending}");
+
+        decimal Key(ProductDto product) => sortBy == "Price" ? product.Price : product.StockQuantity;
+
+        var keys = all!.Items.Select(Key).ToList();
+        keys.Should().BeEquivalentTo(
+            descending ? keys.OrderByDescending(k => k) : keys.OrderBy(k => k),
+            options => options.WithStrictOrdering());
+
+        // A primeira pagina precisa ser o inicio da lista ordenada inteira.
+        firstPage!.Items.Select(p => p.Id).Should().Equal(all.Items.Take(3).Select(p => p.Id));
+    }
+
+    [Fact]
+    public async Task GetProducts_UnknownSortField_ReturnsBadRequest()
+    {
+        _client.AuthenticateAs("User");
+
+        var response = await _client.GetAsync("/api/products?sortBy=Categoria");
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 }

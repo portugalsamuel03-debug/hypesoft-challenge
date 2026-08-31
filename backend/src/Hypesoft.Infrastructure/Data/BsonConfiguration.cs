@@ -1,6 +1,8 @@
 using Hypesoft.Domain.Entities;
 using Hypesoft.Domain.ValueObjects;
+using MongoDB.Bson;
 using MongoDB.Bson.Serialization;
+using MongoDB.Bson.Serialization.Serializers;
 using MongoDB.Bson.Serialization.IdGenerators;
 
 namespace Hypesoft.Infrastructure.Data;
@@ -35,6 +37,10 @@ public static class BsonConfiguration
             cm.MapIdMember(c => c.Id).SetIdGenerator(StringObjectIdGenerator.Instance);
             cm.MapMember(c => c.Name);
             cm.MapMember(c => c.Description);
+            // Como string, nao como int: o valor fica legivel no Mongo Express e
+            // sobrevive a reordenacao do enum. Categorias gravadas antes deste
+            // campo existir nao tem o elemento e caem no default (Violet).
+            cm.MapMember(c => c.Color).SetSerializer(new EnumSerializer<CategoryColor>(BsonType.String));
             cm.MapMember(c => c.CreatedAt);
             cm.MapMember(c => c.UpdatedAt);
             cm.SetCreator(() => (Category)Activator.CreateInstance(typeof(Category), nonPublic: true)!);

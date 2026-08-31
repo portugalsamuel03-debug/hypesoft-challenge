@@ -60,4 +60,29 @@ public class CategoryHandlersTests
         result.Name.Should().Be("Móveis");
         _categories.Verify(c => c.AddAsync(It.Is<Category>(x => x.Name == "Móveis"), It.IsAny<CancellationToken>()), Times.Once);
     }
+
+    [Fact]
+    public async Task GetCategoryByIdQueryHandler_CategoryExists_ReturnsDto()
+    {
+        var category = new Category("Papelaria", "Material de escritório").WithId("cat-9");
+        _categories.Setup(c => c.GetByIdAsync("cat-9", It.IsAny<CancellationToken>())).ReturnsAsync(category);
+        var handler = new GetCategoryByIdQueryHandler(_categories.Object, TestMapper.Create());
+
+        var result = await handler.Handle(new Hypesoft.Application.Queries.GetCategoryByIdQuery("cat-9"), CancellationToken.None);
+
+        result.Should().NotBeNull();
+        result!.Id.Should().Be("cat-9");
+        result.Name.Should().Be("Papelaria");
+    }
+
+    [Fact]
+    public async Task GetCategoryByIdQueryHandler_CategoryNotFound_ReturnsNull()
+    {
+        _categories.Setup(c => c.GetByIdAsync("missing", It.IsAny<CancellationToken>())).ReturnsAsync((Category?)null);
+        var handler = new GetCategoryByIdQueryHandler(_categories.Object, TestMapper.Create());
+
+        var result = await handler.Handle(new Hypesoft.Application.Queries.GetCategoryByIdQuery("missing"), CancellationToken.None);
+
+        result.Should().BeNull();
+    }
 }

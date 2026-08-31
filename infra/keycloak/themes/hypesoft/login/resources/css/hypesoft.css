@@ -1,0 +1,320 @@
+/* Identidade Hypesoft para a tela de login do Keycloak.
+   Carregado DEPOIS do styles.css do tema keycloak.v2 (ver theme.properties),
+   entao aqui so ha sobrescrita de cor, tipografia e marca — nenhuma regra de
+   layout, foco ou acessibilidade do PatternFly e desfeita.
+
+   O keycloak.v2 injeta a classe .pf-v5-theme-dark no <html> quando o SISTEMA
+   do usuario esta em modo escuro. O app Hypesoft e claro-only, e o simbolo da
+   marca e violeta #7D00FF (invisivel sobre fundo violeta/escuro). Por isso as
+   regras abaixo nao dependem da ausencia daquela classe: elas fixam o tema
+   claro nos dois casos, para o login nunca divergir do app. */
+
+:root {
+  --hs-violet: #7D00FF;
+  --hs-violet-dark: #6a00da;
+  --hs-ink: #21202e;
+  --hs-muted: #6b6880;
+  --hs-border: #e7e5ef;
+  --hs-surface: #ffffff;
+}
+
+/* ---------- Fundo ---------- */
+
+html.login-pf,
+html.login-pf body#keycloak-bg {
+  background: #fafafc !important;
+}
+
+/* Halos violeta discretos, no mesmo espirito das formas do login do app. */
+html.login-pf body#keycloak-bg {
+  background-image:
+    radial-gradient(58rem 34rem at 12% -8%, rgba(125, 0, 255, 0.13), transparent 60%),
+    radial-gradient(46rem 30rem at 108% 108%, rgba(125, 0, 255, 0.10), transparent 62%) !important;
+  background-repeat: no-repeat !important;
+  color: var(--hs-ink) !important;
+}
+
+/* ---------- Marca no topo ---------- */
+
+/* A marca vem do realm, nao de CSS.
+   O template do Keycloak renderiza realm.displayNameHtml dentro deste wrapper.
+   Definimos ali o markup da marca (infra/keycloak/realm-export.json) e aqui so
+   estilizamos elementos reais — em vez de esconder o nome do realm e remontar
+   tudo com ::before/::after. Isso foi tentado primeiro e falhou: com font-size:0
+   o no de texto do realm ainda ocupava 24px, deixando um vao antes do ponto.
+   Usar o mecanismo proprio do Keycloak resolve na origem e ainda permite dar ao
+   ponto a cor da marca, como no componente Brand do app.
+   O tema pai aplica text-transform: uppercase no .pf-v5-c-brand, entao e
+   preciso desfazer explicitamente, senao sai "HYPESOFT.". */
+#kc-header-wrapper {
+  padding: 0 0 1.75rem !important;
+  text-align: center !important;
+  text-transform: none !important;
+  text-shadow: none !important;
+}
+
+/* Medidas espelham o componente Brand do app (frontend/src/components/layout/
+   brand.tsx): simbolo 36x32, wordmark 23px, gap 12px. Divergir faz a marca
+   parecer que muda de tamanho ao passar do app para o Keycloak. */
+.hs-brand {
+  display: inline-flex;
+  align-items: center;
+  font-size: 1.4375rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-transform: none;
+  color: var(--hs-ink);
+}
+
+.hs-brand__mark {
+  width: 2.25rem;
+  height: 2rem;
+  margin-right: 0.75rem;
+  background: url("../img/hypesoft-symbol.svg") center / contain no-repeat;
+}
+
+.hs-brand__dot {
+  color: var(--hs-violet);
+}
+
+/* ---------- Cartao ---------- */
+
+.pf-v5-c-login__main {
+  background: var(--hs-surface) !important;
+  border: 1px solid var(--hs-border) !important;
+  border-radius: 1rem !important;
+  box-shadow: 0 1px 2px rgba(24, 20, 45, 0.04), 0 12px 32px -12px rgba(24, 20, 45, 0.16) !important;
+  overflow: hidden;
+}
+
+.pf-v5-c-login__main-header,
+.pf-v5-c-login__main-body,
+.pf-v5-c-login__main-footer {
+  background: transparent !important;
+}
+
+#kc-page-title {
+  color: var(--hs-ink) !important;
+  font-size: 1.35rem !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.01em;
+}
+
+.pf-v5-c-login__main-header-desc,
+#kc-login-help-text,
+.pf-v5-c-login__main-footer-band {
+  color: var(--hs-muted) !important;
+}
+
+/* ---------- Formulario ---------- */
+
+.pf-v5-c-form__label,
+.pf-v5-c-form__label-text {
+  color: var(--hs-ink) !important;
+  font-weight: 500 !important;
+}
+
+.pf-v5-c-form-control {
+  --pf-v5-c-form-control--BackgroundColor: var(--hs-surface);
+  --pf-v5-c-form-control--BorderTopColor: var(--hs-border);
+  --pf-v5-c-form-control--BorderRightColor: var(--hs-border);
+  --pf-v5-c-form-control--BorderBottomColor: var(--hs-border);
+  --pf-v5-c-form-control--BorderLeftColor: var(--hs-border);
+  /* O PatternFly v5 desenha a linha de foco num ::after do wrapper, nao na
+     borda do input — sao estes os tokens que valem. Sem eles a linha fica no
+     azul padrao do PatternFly (rgb(31,167,248)), destoando da marca. */
+  --pf-v5-c-form-control--after--BorderBottomColor: var(--hs-border);
+  --pf-v5-c-form-control--hover--after--BorderBottomColor: var(--hs-violet);
+  --pf-v5-c-form-control--focus--after--BorderBottomColor: var(--hs-violet);
+  --pf-v5-c-form-control--m-expanded--after--BorderBottomColor: var(--hs-violet);
+  border-radius: 0.625rem !important;
+  color: var(--hs-ink) !important;
+}
+
+/* O token --pf-...--focus--BorderBottomColor sozinho nao pega: o PatternFly v5
+   resolve a borda de foco por regra propria. Fixamos a cor explicitamente. */
+.pf-v5-c-form-control:focus-within {
+  border-bottom-color: var(--hs-violet) !important;
+  outline: 2px solid rgba(125, 0, 255, 0.35) !important;
+  outline-offset: 1px;
+}
+
+/* ---------- Botao primario ---------- */
+
+.pf-v5-c-button.pf-m-primary,
+#kc-login {
+  --pf-v5-c-button--m-primary--BackgroundColor: var(--hs-violet);
+  --pf-v5-c-button--m-primary--hover--BackgroundColor: var(--hs-violet-dark);
+  --pf-v5-c-button--m-primary--focus--BackgroundColor: var(--hs-violet-dark);
+  --pf-v5-c-button--m-primary--active--BackgroundColor: var(--hs-violet-dark);
+  background-color: var(--hs-violet) !important;
+  color: #fff !important;
+  border-radius: 0.625rem !important;
+  font-weight: 600 !important;
+  padding-block: 0.7rem !important;
+}
+
+.pf-v5-c-button.pf-m-primary:hover,
+#kc-login:hover {
+  background-color: var(--hs-violet-dark) !important;
+}
+
+.pf-v5-c-button.pf-m-link,
+a {
+  color: var(--hs-violet) !important;
+}
+
+/* Botao "mostrar senha": neutro, para nao competir com o primario.
+   O PatternFly desenha a linha inferior deste botao num ::after com tokens
+   proprios — separados dos tokens do form-control — e no padrao ela fica azul
+   ao passar o mouse, focar ou clicar. Sobrescritos os tres estados. */
+.pf-v5-c-button.pf-m-control {
+  color: var(--hs-muted) !important;
+  background: transparent !important;
+  --pf-v5-c-button--m-control--after--BorderBottomColor: var(--hs-border);
+  --pf-v5-c-button--m-control--hover--after--BorderBottomColor: var(--hs-violet);
+  --pf-v5-c-button--m-control--focus--after--BorderBottomColor: var(--hs-violet);
+  --pf-v5-c-button--m-control--active--after--BorderBottomColor: var(--hs-violet);
+}
+
+.pf-v5-c-button.pf-m-control:hover,
+.pf-v5-c-button.pf-m-control:focus {
+  color: var(--hs-violet) !important;
+}
+
+/* ---------- Espacamento do rotulo ---------- */
+
+/* O template do Keycloak renderiza .pf-v5-c-form__label como filho DIRETO de
+   .pf-v5-c-form__group, sem o wrapper .pf-v5-c-form__group-label — que e onde o
+   PatternFly aplica o padding-bottom do rotulo. Resultado: rotulo colado no
+   campo (0px de folga, medido). Nao e regressao do tema; e do markup de origem,
+   que o tema limpo apenas tornou visivel. */
+.pf-v5-c-form__group > .pf-v5-c-form__label {
+  padding-bottom: 0.7rem !important;
+}
+
+/* ---------- Marca clicavel ---------- */
+
+/* A marca virou link para o app (realm.displayNameHtml). Como e a saida do
+   fluxo de login, precisa de affordance e de foco visivel pra teclado. */
+/* A regra generica de link mais abaixo pinta todo <a> de violeta; a marca
+   precisa voltar ao tom de tinta, mantendo so o ponto violeta. */
+a.hs-brand {
+  color: var(--hs-ink) !important;
+  text-decoration: none !important;
+  border-radius: 0.5rem;
+}
+
+a.hs-brand .hs-brand__dot {
+  color: var(--hs-violet) !important;
+}
+
+a.hs-brand:hover .hs-brand__dot {
+  color: var(--hs-ink);
+}
+
+a.hs-brand:focus-visible {
+  outline: 2px solid var(--hs-violet);
+  outline-offset: 4px;
+}
+
+/* ---------- Mobile ---------- */
+
+/* Ate 768px o cartao ocupa a tela inteira, entao o titulo acompanha a marca e
+   fica centralizado — mesma decisao tomada no login do app.
+   Os rotulos dos campos NAO sao centralizados de proposito: eles precisam
+   alinhar pela borda esquerda do input, senao a leitura de "qual rotulo
+   pertence a qual campo" se perde. */
+@media (max-width: 768px) {
+  /* Marca e cartao ficam JUNTOS como um grupo centrado, e o rodape sai do fluxo
+     ancorado na base.
+     Quatro tentativas ate chegar aqui; o registro evita refazer:
+     1. Padrao do PatternFly: bloco no topo, um terco de tela vazio embaixo.
+     2. Marca no topo + cartao com margens automaticas: em telas altas os vaos
+        explodiam (169px acima e 215px abaixo em 400x900) e, por causa da altura
+        do rodape, ficavam desiguais — o cartao parecia solto no meio do nada.
+     3. Grupo centrado sem rodape: fechava, mas nada ancorava a base.
+     4. Esta: o rodape em position:absolute nao participa da centralizacao, entao
+        o grupo permanece compacto em qualquer altura e a base fica ancorada.
+     O login do APP tem o mesmo vao em telas altas, mas la o conteudo e texto
+     sobre o mesmo fundo; aqui e um cartao de borda dura, e o vazio salta. */
+  .pf-v5-c-login {
+    position: relative;
+    align-items: center !important;
+  }
+
+  .pf-v5-c-login__container::after {
+    content: "Projeto de demonstra\0000e7\0000e3o \0000b7\0000a0Desafio t\0000e9cnico Hypesoft";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 1.5rem;
+    text-align: center;
+    font-size: 0.75rem;
+    color: var(--hs-muted);
+  }
+
+  #kc-page-title {
+    text-align: center !important;
+  }
+
+  .pf-v5-c-login__main-header {
+    text-align: center !important;
+  }
+}
+
+/* ---------- Campo de senha ---------- */
+
+/* O PatternFly separa o botao "mostrar senha" do input com um border-left de
+   1px em rgb(38,41,45) — quase preto, vindo do tema padrao e nao dos nossos
+   tokens. Como o campo aqui e apenas sublinhado (nao tem caixa), essa linha
+   vertical cheia fica solta no meio do nada. Removida: o icone ja se anuncia
+   como botao pelo hover e pelo foco. */
+.pf-v5-c-input-group__item {
+  border-left: 0 !important;
+  border-right: 0 !important;
+}
+
+/* ---------- Preenchimento automatico do navegador ---------- */
+
+/* O Chrome pinta campos preenchidos automaticamente com um azul-acinzentado
+   proprio (rgb(232,240,254)) aplicado por folha de estilo interna do agente de
+   usuario — `background-color` normal nao sobrescreve, por especificidade e por
+   ser aplicado fora da cascata do autor. O caminho suportado e cobrir o fundo
+   com uma sombra interna solida.
+   A transicao de 9999s existe pelo mesmo motivo: o Chrome reaplica a cor apos
+   um instante, e adiar a transicao indefinidamente impede o "flash" azul. */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 1000px var(--hs-surface) inset !important;
+  box-shadow: 0 0 0 1000px var(--hs-surface) inset !important;
+  -webkit-text-fill-color: var(--hs-ink) !important;
+  caret-color: var(--hs-ink);
+  transition: background-color 9999s ease-in-out 0s;
+}
+
+/* ---------- Cor do texto digitado ---------- */
+
+/* O `color` no wrapper .pf-v5-c-form-control NAO alcanca o <input>: o
+   PatternFly define a cor no proprio campo. Com o pf-v5-theme-dark ativo (o
+   keycloak.v2 liga isso pelo prefers-color-scheme do sistema), essa cor era
+   rgb(224,224,224) — quase branca sobre o cartao branco, identica a do
+   placeholder. Resultado: o que o usuario digitava ficava ilegivel.
+   Fixamos a cor no input e damos ao placeholder um tom distinto, para os dois
+   nao se confundirem. -webkit-text-fill-color acompanha porque, no WebKit, ele
+   prevalece sobre `color`. */
+.pf-v5-c-form-control input,
+.pf-v5-c-form-control textarea,
+.pf-v5-c-form-control select {
+  color: var(--hs-ink) !important;
+  -webkit-text-fill-color: var(--hs-ink) !important;
+}
+
+.pf-v5-c-form-control input::placeholder,
+.pf-v5-c-form-control textarea::placeholder {
+  color: var(--hs-muted) !important;
+  -webkit-text-fill-color: var(--hs-muted) !important;
+  opacity: 1;
+}

@@ -74,6 +74,8 @@ public class GetProductsQueryHandler(IProductRepository products, ICategoryRepos
             request.PageSize,
             request.SearchTerm,
             request.CategoryId,
+            request.SortBy,
+            request.Descending,
             cancellationToken);
 
         var dtos = await MapWithCategoryNameAsync(items, categories, mapper, cancellationToken);
@@ -98,12 +100,18 @@ public class GetProductsQueryHandler(IProductRepository products, ICategoryRepos
         CancellationToken cancellationToken)
     {
         var allCategories = await categories.GetAllAsync(cancellationToken);
-        var categoryNames = allCategories.ToDictionary(c => c.Id, c => c.Name);
+        // Um dicionário só, com nome e cor: a cor viaja no mesmo DTO para a
+        // tabela de produtos colorir a tag sem uma segunda consulta.
+        var byId = allCategories.ToDictionary(c => c.Id, c => (c.Name, c.Color));
 
         return items.Select(p =>
         {
             var dto = mapper.Map<ProductDto>(p);
-            dto.CategoryName = categoryNames.GetValueOrDefault(p.CategoryId);
+            if (byId.TryGetValue(p.CategoryId, out var category))
+            {
+                dto.CategoryName = category.Name;
+                dto.CategoryColor = category.Color;
+            }
             return dto;
         }).ToList();
     }

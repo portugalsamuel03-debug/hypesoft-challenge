@@ -1,11 +1,14 @@
 {
   "realm": "hypesoft",
   "enabled": true,
+  "displayName": "Hypesoft",
+  "displayNameHtml": "<a class=\"hs-brand\" href=\"http://localhost:3000\" title=\"Voltar para o Hypesoft\"><span class=\"hs-brand__mark\"></span>hypesoft<span class=\"hs-brand__dot\">.</span></a>",
   "sslRequired": "none",
   "registrationAllowed": false,
   "loginWithEmailAllowed": true,
   "duplicateEmailsAllowed": false,
   "accessTokenLifespan": 7200,
+  "loginTheme": "hypesoft",
   "roles": {
     "realm": [
       { "name": "Admin", "description": "Acesso total: CRUD de produtos, categorias e estoque" },
