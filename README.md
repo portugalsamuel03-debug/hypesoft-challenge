@@ -54,23 +54,27 @@ flowchart TB
 
     subgraph Docker["docker compose"]
         Frontend["Next.js<br/>:3000"]
-        Nginx["Nginx<br/>:80 (proxy /api e /swagger)"]
+        Nginx["Nginx<br/>:80"]
         API["Hypesoft.API<br/>:5000"]
         Keycloak["Keycloak<br/>:8080"]
         Mongo[("MongoDB<br/>:27017")]
         MongoExpress["Mongo Express<br/>:8081"]
     end
 
-    Browser -->|login/logout, dashboard, CRUD| Frontend
-    Browser -->|redirect OAuth2| Keycloak
-    Browser -->|JavaScript: HTTP + Bearer token| API
-    Frontend -->|troca code por token / userinfo| Keycloak
-    Nginx --> API
-    Nginx --> Keycloak
+    Browser -->|páginas| Frontend
+    Browser -->|OAuth2| Keycloak
+    Browser -->|REST + Bearer| API
+    Frontend -->|code, token| Keycloak
+    Nginx -->|/api| API
+    Nginx -->|/keycloak| Keycloak
     API -->|valida JWT| Keycloak
     API --> Mongo
     MongoExpress --> Mongo
 ```
+
+O navegador chama a API diretamente: o Next.js entrega as páginas e cuida da
+sessão, mas não faz proxy das consultas. O Nginx é opcional e serve `/api` e
+`/swagger`.
 
 O backend segue Clean Architecture com quatro camadas:
 
@@ -114,6 +118,11 @@ produtos de exemplo.
 Para derrubar tudo (incluindo os dados): `docker compose down -v`.
 
 ## URLs e credenciais
+
+Os endereços abaixo são **locais**: eles funcionam na máquina onde o
+`docker compose up -d` estiver rodando. Não há ambiente publicado na internet —
+o desafio pede um projeto que suba por Compose, então a aplicação roda na sua
+máquina depois do clone.
 
 | Serviço | URL |
 |---|---|
