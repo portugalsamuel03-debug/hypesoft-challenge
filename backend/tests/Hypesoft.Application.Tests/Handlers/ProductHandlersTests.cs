@@ -96,4 +96,30 @@ public class ProductHandlersTests
         result.TotalCount.Should().Be(1);
         result.Items.Single().CategoryName.Should().Be("Eletrônicos");
     }
+
+    [Fact]
+    public async Task GetProductByIdQueryHandler_ProductExists_ReturnsDtoWithCategoryName()
+    {
+        var product = new Product("Monitor", "27 polegadas", 1299.90m, _category.Id, 12).WithId("prod-1");
+        _products.Setup(p => p.GetByIdAsync("prod-1", It.IsAny<CancellationToken>())).ReturnsAsync(product);
+        var handler = new GetProductByIdQueryHandler(_products.Object, _categories.Object, TestMapper.Create());
+
+        var result = await handler.Handle(new Hypesoft.Application.Queries.GetProductByIdQuery("prod-1"), CancellationToken.None);
+
+        result.Should().NotBeNull();
+        result!.Name.Should().Be("Monitor");
+        result.Price.Should().Be(1299.90m);
+        result.CategoryName.Should().Be("Eletrônicos");
+    }
+
+    [Fact]
+    public async Task GetProductByIdQueryHandler_ProductNotFound_ReturnsNull()
+    {
+        _products.Setup(p => p.GetByIdAsync("missing", It.IsAny<CancellationToken>())).ReturnsAsync((Product?)null);
+        var handler = new GetProductByIdQueryHandler(_products.Object, _categories.Object, TestMapper.Create());
+
+        var result = await handler.Handle(new Hypesoft.Application.Queries.GetProductByIdQuery("missing"), CancellationToken.None);
+
+        result.Should().BeNull();
+    }
 }

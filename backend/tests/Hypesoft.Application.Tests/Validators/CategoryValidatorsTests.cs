@@ -41,4 +41,27 @@ public class CategoryValidatorsTests
 
         result.IsValid.Should().BeFalse();
     }
+
+    [Fact]
+    public async Task DeleteCategoryCommandValidator_ValidId_Passes()
+    {
+        var validator = new DeleteCategoryCommandValidator();
+
+        var result = await validator.ValidateAsync(new DeleteCategoryCommand("cat-1"));
+
+        result.IsValid.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task DeleteCategoryCommandValidator_BlankId_Fails(string id)
+    {
+        var validator = new DeleteCategoryCommandValidator();
+
+        var result = await validator.ValidateAsync(new DeleteCategoryCommand(id));
+
+        result.IsValid.Should().BeFalse();
+        result.Errors.Should().Contain(e => e.PropertyName == "Id");
+    }
 }

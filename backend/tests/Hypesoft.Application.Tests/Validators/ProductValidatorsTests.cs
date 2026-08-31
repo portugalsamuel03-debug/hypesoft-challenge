@@ -67,4 +67,29 @@ public class ProductValidatorsTests
         result.IsValid.Should().BeFalse();
         result.Errors.Should().Contain(e => e.PropertyName == "CategoryId");
     }
+
+    [Fact]
+    public async Task DeleteProductCommandValidator_ValidId_Passes()
+    {
+        var validator = new DeleteProductCommandValidator();
+
+        var result = await validator.ValidateAsync(new DeleteProductCommand("prod-1"));
+
+        result.IsValid.Should().BeTrue();
+    }
+
+    // NotEmpty() do FluentValidation reprova null, string vazia e whitespace —
+    // os tres casos chegariam ao repositorio como um Id impossivel de existir.
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task DeleteProductCommandValidator_BlankId_Fails(string id)
+    {
+        var validator = new DeleteProductCommandValidator();
+
+        var result = await validator.ValidateAsync(new DeleteProductCommand(id));
+
+        result.IsValid.Should().BeFalse();
+        result.Errors.Should().Contain(e => e.PropertyName == "Id");
+    }
 }

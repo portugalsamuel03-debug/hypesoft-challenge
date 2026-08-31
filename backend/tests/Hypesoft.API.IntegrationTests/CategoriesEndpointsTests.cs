@@ -61,4 +61,29 @@ public class CategoriesEndpointsTests(CustomWebApplicationFactory factory)
 
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
     }
+
+    [Fact]
+    public async Task GetCategoryById_ExistingCategory_ReturnsOk()
+    {
+        _client.AuthenticateAs("User");
+        var categories = await _client.GetFromJsonAsync<List<CategoryDto>>("/api/categories");
+        var seeded = categories!.First();
+
+        var response = await _client.GetAsync($"/api/categories/{seeded.Id}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var body = await response.Content.ReadFromJsonAsync<CategoryDto>();
+        body!.Id.Should().Be(seeded.Id);
+        body.Name.Should().Be(seeded.Name);
+    }
+
+    [Fact]
+    public async Task GetCategoryById_UnknownId_ReturnsNotFound()
+    {
+        _client.AuthenticateAs("User");
+
+        var response = await _client.GetAsync("/api/categories/000000000000000000000000");
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
 }

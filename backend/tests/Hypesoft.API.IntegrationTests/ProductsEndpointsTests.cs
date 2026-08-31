@@ -117,4 +117,42 @@ public class ProductsEndpointsTests(CustomWebApplicationFactory factory)
         var noContent = await _client.DeleteAsync($"/api/products/{product.Id}");
         noContent.StatusCode.Should().Be(HttpStatusCode.NoContent);
     }
+
+    [Fact]
+    public async Task GetProductById_ExistingProduct_ReturnsOkWithCategoryName()
+    {
+        _client.AuthenticateAs("User");
+        var page = await _client.GetFromJsonAsync<PagedResultDto<ProductDto>>("/api/products?page=1&pageSize=1");
+        var seeded = page!.Items.First();
+
+        var response = await _client.GetAsync($"/api/products/{seeded.Id}");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var body = await response.Content.ReadFromJsonAsync<ProductDto>();
+        body!.Id.Should().Be(seeded.Id);
+        body.Name.Should().Be(seeded.Name);
+        body.CategoryName.Should().NotBeNullOrWhiteSpace();
+    }
+
+    // ObjectId sintaticamente valido mas inexistente: garante que a resposta e
+    // 404 e nao um 500 vindo do driver do Mongo ao desserializar nada.
+    [Fact]
+    public async Task GetProductById_UnknownId_ReturnsNotFound()
+    {
+        _client.AuthenticateAs("User");
+
+        var response = await _client.GetAsync("/api/products/000000000000000000000000");
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task GetProductById_WithoutToken_ReturnsUnauthorized()
+    {
+        _client.DefaultRequestHeaders.Authorization = null;
+
+        var response = await _client.GetAsync("/api/products/000000000000000000000000");
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
 }
