@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Package, Pencil, Plus, Search, Trash2 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
@@ -15,7 +16,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { ProductForm, ProductFormValues } from "@/components/forms/product-form";
 import { useCategories } from "@/hooks/useCategories";
 import type { ProductSortField } from "@/services/products";
-import { useCreateProduct, useDeleteProduct, useProducts, useUpdateProduct, useUpdateProductStock } from "@/hooks/useProducts";
+import { useCreateProduct, useDeleteProduct, useProducts, useUpdateProduct } from "@/hooks/useProducts";
 import { useRoles } from "@/hooks/useRoles";
 import { ApiError } from "@/lib/api-client";
 import { stockSeverity } from "@/lib/stock";
@@ -101,16 +102,11 @@ export default function ProductsPage() {
 
   const createProduct = useCreateProduct();
   const updateProduct = useUpdateProduct();
-  const updateStock = useUpdateProductStock();
   const deleteProduct = useDeleteProduct();
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<Product | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
-
-  const [stockDialogProduct, setStockDialogProduct] = useState<Product | null>(null);
-  const [stockValue, setStockValue] = useState("0");
-  const [stockError, setStockError] = useState<string | null>(null);
 
   function openCreate() {
     setEditing(null);
@@ -140,28 +136,6 @@ export default function ProductsPage() {
     }
   }
 
-  function openStockDialog(product: Product) {
-    setStockDialogProduct(product);
-    setStockValue(String(product.stockQuantity));
-    setStockError(null);
-  }
-
-  function submitStock() {
-    if (!stockDialogProduct) return;
-    const quantity = Number(stockValue);
-    if (!Number.isInteger(quantity) || quantity < 0) {
-      setStockError("Informe uma quantidade válida (número inteiro, maior ou igual a zero).");
-      return;
-    }
-    updateStock.mutate(
-      { id: stockDialogProduct.id, input: { quantity } },
-      {
-        onSuccess: () => setStockDialogProduct(null),
-        onError: (error) => setStockError(error instanceof ApiError ? error.message : "Erro ao atualizar estoque."),
-      },
-    );
-  }
-
   function handleDelete(product: Product) {
     if (!confirm(`Excluir o produto "${product.name}"?`)) return;
     deleteProduct.mutate(product.id, {
@@ -185,7 +159,13 @@ export default function ProductsPage() {
       <Card className="overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-5">
           <div className="flex items-center gap-2.5"><h2 className="text-sm font-semibold">Catálogo de produtos</h2>{data && <Badge variant="secondary" className="font-medium">{data.totalCount}</Badge>}</div>
-          {canManage && <p className="text-xs text-muted-foreground">Clique na quantidade para atualizar o estoque</p>}
+          {/* Aponta para onde a reposição acontece agora, em vez de instruir um
+              clique que não existe mais. */}
+          {canManage && (
+            <p className="text-xs text-muted-foreground">
+              Para repor quantidades, use <Link href="/stock" className="font-medium text-primary underline-offset-2 hover:underline">Estoque</Link>
+            </p>
+          )}
         </div>
         <div className="flex flex-col gap-3 p-5 sm:flex-row">
           <div className="relative flex-1 sm:max-w-sm">
@@ -256,15 +236,12 @@ export default function ProductsPage() {
                     <TableCell className="font-medium"><span className="flex items-center gap-3"><span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-accent text-primary"><Package className="h-[18px] w-[18px]" /></span><span className="min-w-[120px] max-w-sm break-words">{product.name}</span></span></TableCell>
                     <TableCell><Badge variant="secondary" className="whitespace-nowrap rounded-md font-normal">{product.categoryName ?? "—"}</Badge></TableCell>
                     <TableCell className="whitespace-nowrap text-right font-medium tabular-nums">{formatCurrency(product.price)}</TableCell>
+                    {/* Só leitura: reposição é o trabalho da página de Estoque.
+                        Manter a edição aqui também dividia a responsabilidade e
+                        preservava a afordância escondida ("clique no número")
+                        que motivou criar aquela tela. */}
                     <TableCell className="text-right">
-                      <button
-                        onClick={() => canManage && openStockDialog(product)}
-                        disabled={!canManage}
-                        className={cn("min-h-11 min-w-11 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", canManage && "cursor-pointer underline-offset-2 hover:underline")}
-                        title={canManage ? "Atualizar estoque" : undefined}
-                      >
-                        <Badge variant={stockSeverity(product.stockQuantity, product.isLowStock)} className="gap-1.5 font-medium tabular-nums"><span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current" />{product.stockQuantity}</Badge>
-                      </button>
+                      <Badge variant={stockSeverity(product.stockQuantity, product.isLowStock)} className="gap-1.5 font-medium tabular-nums"><span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current" />{product.stockQuantity}</Badge>
                     </TableCell>
                     {canManage && (
                       <TableCell className="text-right">
@@ -330,22 +307,6 @@ export default function ProductsPage() {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={!!stockDialogProduct} onOpenChange={(open) => !open && setStockDialogProduct(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Atualizar estoque — {stockDialogProduct?.name}</DialogTitle>
-            <DialogDescription>Informe a quantidade atual disponível deste produto.</DialogDescription>
-          </DialogHeader>
-          <div className="flex flex-col gap-3">
-            <label htmlFor="stock-quantity" className="text-sm font-medium">Quantidade em estoque</label>
-            <Input id="stock-quantity" type="number" min="0" value={stockValue} onChange={(e) => setStockValue(e.target.value)} />
-            {stockError && <p className="text-sm text-destructive">{stockError}</p>}
-            <Button onClick={submitStock} disabled={updateStock.isPending}>
-              {updateStock.isPending ? "Salvando..." : "Salvar"}
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

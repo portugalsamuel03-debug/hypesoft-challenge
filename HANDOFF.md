@@ -531,6 +531,17 @@ atualizado junto. Commits locais, ainda sem push/integração à `main` nesta se
       (4 novos de integração com Mongo real atravessando páginas, 2 de handler)
       **+ 40/40 Vitest + 8/8 E2E.**
 
+- [x] **Reposição só na página de Estoque (31/08):** a edição de estoque saiu de
+      Produtos, a pedido de Samuel. Manter os dois caminhos dividia a
+      responsabilidade e preservava justamente a afordância escondida ("clique na
+      quantidade") que motivou criar a página de Estoque. Em Produtos: cadastrar
+      com estoque inicial, editar nome/preço/categoria e ler a quantidade — o
+      badge virou só leitura. O texto de ajuda deixou de instruir um clique que
+      não existe mais e passou a apontar para **Estoque** por link. O cenário E2E
+      que atualizava estoque por Produtos foi **movido** para a página de Estoque,
+      não removido, e continua conferindo que o dashboard reflete a mudança.
+      **40/40 Vitest + 8/8 E2E**, TypeScript e lint aprovados.
+
 ### Pendente
 
 | # | Bloco | Status |
@@ -580,6 +591,7 @@ atualizado junto. Commits locais, ainda sem push/integração à `main` nesta se
 | 42 | Página dedicada de Estoque com edição por role | ✅ Feito — 40/40 Vitest; E2E confere UI e 403 da API |
 | 43 | Atalhos dos cards do dashboard para produtos/estoque | ✅ Feito |
 | 44 | Ordenação de produtos (Domain → API → UI) | ✅ Feito — no banco, não na página; 81/81 backend |
+| 45 | Reposição de estoque exclusiva da página de Estoque | ✅ Feito — Produtos vira leitura; E2E movido |
 
 **Próximo passo imediato:** integrar/publicar os commits de `codex/completion` no
 GitHub e gravar o **vídeo de 5–10 minutos** (gravação humana, nenhuma
@@ -1120,4 +1132,5 @@ Preencher ao fim de cada bloco. Ajuda a próxima ferramenta a saber onde parou e
 | 31/08 ~21h00 | Rotulo do atalho por role | "Gerenciar produtos" aparecia para o User. Nao era vazamento de permissao (leitura do catalogo e liberada e a sidebar ja leva la), mas o verbo prometia uma acao que a API recusa. Passou a usar `useRoles`: "Gerenciar produtos" para Manager/Admin, "Ver produtos" para User. Asercao no E2E de permissoes, que ja executa com Manager e User reais. 33/33 Vitest, 7/7 E2E. | Era o unico controle da UI sem verificacao de role — `Novo produto` e `Nova categoria` ja estavam corretos. Achado por inspecao humana, nao pelos testes: as suites verificavam presenca/ausencia de botoes de escrita, e nunca que o texto de um link condiz com a permissao. |
 | 31/08 ~22h30 | Pagina de Estoque e atalhos | Rota /stock com busca, filtro por categoria, alternancia "so estoque baixo", coluna de situacao e menor estoque primeiro; edicao restrita a Manager/Admin espelhando o PATCH. Cards do dashboard viraram atalhos para produtos/estoque. Severidade centralizada em `lib/stock.ts` (estava duplicada). Zero mudanca no backend: os endpoints ja existiam, e o hook `useLowStockProducts` estava escrito e nunca consumido. 40/40 Vitest (7 novos), 7/7 E2E em 3 execucoes seguidas, 74/74 backend. | Dois erros meus no caminho, ambos corrigidos: (1) a primeira versao do E2E fazia PATCH com `quantity: 999` e alterava dado semeado, quebrando cenarios seguintes — passou a reenviar a quantidade ATUAL, provando a autorizacao sem mutar; o dado poluido (Cadeira com 999 un.) foi restaurado para 15 e o dashboard voltou a R.321,30. (2) usei `count()` logo apos navegar, que nao re-tenta: media a tabela ainda vazia e o ramo do User passaria a toa. Passou a esperar a primeira linha antes de contar. |
 | 31/08 ~23h50 | Ordenacao de produtos no servidor | Nome, Preco e Estoque ordenaveis, com a ordenacao indo ate o banco: enum `ProductSortField` no Domain, parametro em `GetPagedAsync`, `Sort` na mesma consulta que pagina (desempate por nome para paginacao estavel), query CQRS e enum no controller (400 automatico para campo invalido). Categoria ficou de fora porque o nome e resolvido em memoria apos a consulta. 81/81 backend, 40/40 Vitest, 8/8 E2E em 3 execucoes seguidas. | O E2E novo nasceu instavel duas vezes, pelo mesmo motivo de fundo — ler a tela antes dos dados: (1) o `placeholderData` do TanStack mantem as linhas antigas durante o refetch, entao a leitura pegava a ordem anterior; (2) entre ordenacoes a tabela mostra uma linha unica com `colSpan` de "Carregando...", sem coluna de preco, quebrando o `children[2]`. Resolvido com `expect.poll` sobre a ordem real e filtro por numero de celulas. Validado com 8 repeticoes isoladas + 3 suites completas. |
+| 01/09 ~00h20 | Reposicao so em Estoque | Edicao de estoque removida de Produtos: badge virou leitura, dialogo e estado saíram, e o texto de ajuda passou a linkar para Estoque em vez de instruir um clique inexistente. Produtos fica com cadastro (com estoque inicial), edicao de nome/preco/categoria e leitura da quantidade. Cenario E2E de atualizacao de estoque movido para a pagina de Estoque, mantendo a verificacao de que o dashboard reflete a mudanca. 40/40 Vitest, 8/8 E2E. | Separacao de responsabilidade que fecha o raciocinio da tarefa 42: com os dois caminhos, a afordancia escondida continuava existindo e a pagina nova virava opcional. |
 | | | | |

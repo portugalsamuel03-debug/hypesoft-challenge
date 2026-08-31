@@ -230,20 +230,26 @@ test("Admin: CRUD, busca, estoque e dashboard refletem as alterações", async (
 
     await navigate(page, "Dashboard");
     await expect(page.getByRole("row").filter({ hasText: productName })).toBeVisible();
-    await navigate(page, "Produtos");
-    await searchProduct();
-    let row = page.getByRole("row").filter({ hasText: productName });
-    await row.getByRole("button", { name: "2", exact: true }).click();
+    // A reposição saiu de Produtos e agora vive só na página de Estoque: lá o
+    // trabalho é varrer o que está acabando, aqui é o catálogo. Manter os dois
+    // caminhos dividia a responsabilidade e preservava a afordância escondida.
+    await navigate(page, "Estoque");
+    await page.getByRole("textbox", { name: "Buscar produtos no estoque" }).fill(productName);
+    const stockRow = page.getByRole("row").filter({ hasText: productName });
+    await expect(stockRow).toHaveCount(1);
+    await stockRow.getByRole("button", { name: `Atualizar estoque de ${productName}` }).click();
     dialog = page.getByRole("dialog", { name: `Atualizar estoque — ${productName}` });
     await dialog.getByRole("spinbutton", { name: "Quantidade em estoque" }).fill("11");
     await dialog.getByRole("button", { name: "Salvar", exact: true }).click();
     await expect(dialog).toHaveCount(0);
-    await expect(row.getByRole("button", { name: "11", exact: true })).toBeVisible();
+    await expect(stockRow.getByText("Regular", { exact: true })).toBeVisible();
+
     await navigate(page, "Dashboard");
     await expect(page.getByRole("row").filter({ hasText: productName })).toHaveCount(0);
 
     await navigate(page, "Produtos");
     await searchProduct();
+    let row = page.getByRole("row").filter({ hasText: productName });
     await row.getByRole("button", { name: "Editar", exact: true }).click();
     dialog = page.getByRole("dialog", { name: "Editar produto", exact: true });
     await dialog.getByRole("textbox", { name: "Nome", exact: true }).fill(renamedProduct);
